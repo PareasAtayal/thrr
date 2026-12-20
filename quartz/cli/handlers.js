@@ -451,7 +451,7 @@ export async function handleBuild(argv) {
     // main thread (the build claims them; on failure it starts its own)
     const prestart = cleanupBuild
       ? undefined
-      : prestartWorkerPool(argv.directory, argv.concurrency, availableParallelism()).catch(() => {})
+      : prestartWorkerPool(argv.directory, argv.concurrency, availableParallelism()).catch(() => { })
 
     const result = await ctx.rebuild().catch((err) => {
       console.error(
@@ -485,7 +485,7 @@ export async function handleBuild(argv) {
     clientRefresh()
   }
 
-  let clientRefresh = () => {}
+  let clientRefresh = () => { }
   if (argv.serve) {
     const connections = []
     clientRefresh = () => connections.forEach((conn) => conn.send("rebuild"))
@@ -548,7 +548,7 @@ export async function handleBuild(argv) {
         })
         console.log(
           styleText("yellow", "[302]") +
-            styleText("gray", ` ${argv.baseDir}${req.url} -> ${newFp}`),
+          styleText("gray", ` ${argv.baseDir}${req.url} -> ${newFp}`),
         )
         res.end()
       }
@@ -637,7 +637,7 @@ export async function handleBuild(argv) {
       "package.json",
       "quartz.config.yaml",
       "quartz.config.default.yaml",
-    ])
+    ], { gitignore: true })
     const extraWatch = process.env.QUARTZ_CONFIG_PATH ? [process.env.QUARTZ_CONFIG_PATH] : []
     // local files the config extends (and the files they extend); looked up again after each
     // change, so a newly added base is watched too
@@ -712,7 +712,7 @@ export async function handleUpgrade(argv) {
     if (!pullOk) {
       console.log(
         styleText("red", "An error occurred while pulling updates.") +
-          "\nCheck your network connection and git credentials. If you see merge conflicts, resolve them manually and run `npx quartz sync --no-pull`.",
+        "\nCheck your network connection and git credentials. If you see merge conflicts, resolve them manually and run `npx quartz sync --no-pull`.",
       )
       await popContentFolder(contentFolder)
       if (fs.existsSync(lockfileBackup)) fs.unlinkSync(lockfileBackup)
@@ -752,7 +752,7 @@ export async function handleUpgrade(argv) {
   } else {
     console.log(
       styleText("red", "An error occurred while installing dependencies.") +
-        "\nTry running `npm install` manually to see detailed errors.",
+      "\nTry running `npm install` manually to see detailed errors.",
     )
   }
 
@@ -771,7 +771,7 @@ export async function handleUpgrade(argv) {
     if (res.status !== 0) {
       console.log(
         styleText("yellow", "Some checks reported problems (see above).") +
-          " Run `npx quartz plugin doctor` after fixing them.",
+        " Run `npx quartz plugin doctor` after fixing them.",
       )
       process.exitCode = 1
       return
@@ -861,7 +861,7 @@ export async function handleSync(argv) {
     } catch {
       console.log(
         styleText("red", "An error occurred while pulling updates from your repository.") +
-          "\nCheck your network connection and git credentials.",
+        "\nCheck your network connection and git credentials.",
       )
       if (setAside) await popContentFolder(contentFolder)
       return
@@ -878,7 +878,7 @@ export async function handleSync(argv) {
     if (res.status !== 0) {
       console.log(
         styleText("red", `An error occurred while pushing to remote ${ORIGIN_NAME}.`) +
-          "\nCheck that you have push access to the remote repository.",
+        "\nCheck that you have push access to the remote repository.",
       )
       return
     }
