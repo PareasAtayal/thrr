@@ -66,8 +66,8 @@ export default {
       lastFewNotes: ({ count }) => `最近的 ${count} 條筆記`,
     },
     error: {
-      title: "無法找到",
-      notFound: "私人筆記或筆記不存在。",
+      title: "條目尚未完成",
+      notFound: "這個條目被哈呼吃了，正在搶救中！",
       home: "返回首頁",
     },
     folderContent: {

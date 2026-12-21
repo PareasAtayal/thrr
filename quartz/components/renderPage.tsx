@@ -421,6 +421,171 @@ export function renderTranscludes(
   walk(root)
 }
 
+const CUSTOM_BOX_TYPES = new Set([
+  "ocbox",
+  "taxobox",
+  "infobox",
+  "sub-box",
+  "libbox",
+  "foldbox",
+  "refer",
+  "figbox",
+  "gallery",
+])
+
+function hastText(node: ElementContent): string {
+  if (node.type === "text") return node.value
+  if (node.type === "element") return node.children.map(hastText).join("")
+  return ""
+}
+
+function normalizeCalloutDefaultTitle(value: string): string {
+  return value.trim().toLowerCase().replace(/[\s_-]+/g, "-")
+}
+
+function elementHasClass(node: Element, className: string): boolean {
+  return ([] as unknown[]).concat(node.properties?.className ?? []).includes(className)
+}
+
+/**
+ * Convert a `<ul>` whose `<li>` items all match `- **Label**: value` (or `：`)
+ * into a two-column `<table class="box-kv-table">` (narrow label left, wide value right).
+ */
+function convertKeyValueListToTable(ul: Element): Element | null {
+  const rows: Element[] = []
+  for (const child of ul.children) {
+    if (child.type === "text" && child.value.trim() === "") continue
+    if (child.type !== "element" || child.tagName !== "li") return null
+
+    // Ignore leading whitespace and Obsidian's empty <span class="list-bullet"></span>
+    const content = child.children.filter((c) => {
+      if (c.type === "element" && c.tagName === "span" && elementHasClass(c, "list-bullet")) {
+        return false
+      }
+      return true
+    })
+    let start = 0
+    while (start < content.length) {
+      const c = content[start]
+      if (c.type === "text" && c.value.trim() === "") {
+        start++
+      } else {
+        break
+      }
+    }
+    const labelNode = content[start]
+    if (!labelNode || labelNode.type !== "element" || labelNode.tagName !== "strong") {
+      return null
+    }
+
+    const valueNodes = content.slice(start + 1)
+    let labelChildren: ElementContent[] = labelNode.children
+    let cleanedValueNodes: ElementContent[]
+
+    const firstVal = valueNodes[0]
+    const outsideColonMatch =
+      firstVal && firstVal.type === "text" ? firstVal.value.match(/^\s*[:：]\s*/) : null
+
+    if (outsideColonMatch) {
+      const trimmedFirst = firstVal.type === "text" ? firstVal.value.slice(outsideColonMatch[0].length) : ""
+      cleanedValueNodes = trimmedFirst
+        ? [{ type: "text", value: trimmedFirst }, ...valueNodes.slice(1)]
+        : valueNodes.slice(1)
+    } else {
+      // Also accept `**Label:** value` / `**Label：** value` where the colon sits inside <strong>
+      const lastLabelChild = labelNode.children[labelNode.children.length - 1]
+      if (!lastLabelChild || lastLabelChild.type !== "text") return null
+      const insideColonMatch = lastLabelChild.value.match(/\s*[:：]\s*$/)
+      if (!insideColonMatch) return null
+      const trimmedLabel = lastLabelChild.value.slice(0, -insideColonMatch[0].length)
+      labelChildren = trimmedLabel
+        ? [...labelNode.children.slice(0, -1), { type: "text", value: trimmedLabel }]
+        : labelNode.children.slice(0, -1)
+      if (firstVal && firstVal.type === "text") {
+        const trimmedFirst = firstVal.value.replace(/^\s+/, "")
+        cleanedValueNodes = trimmedFirst
+          ? [{ type: "text", value: trimmedFirst }, ...valueNodes.slice(1)]
+          : valueNodes.slice(1)
+      } else {
+        cleanedValueNodes = valueNodes
+      }
+    }
+
+    rows.push({
+      type: "element",
+      tagName: "tr",
+      properties: {},
+      children: [
+        {
+          type: "element",
+          tagName: "th",
+          properties: { scope: "row" },
+          children: labelChildren,
+        },
+        {
+          type: "element",
+          tagName: "td",
+          properties: {},
+          children: cleanedValueNodes,
+        },
+      ],
+    })
+  }
+
+  if (rows.length === 0) return null
+  return {
+    type: "element",
+    tagName: "table",
+    properties: { className: ["box-kv-table"] },
+    children: [
+      {
+        type: "element",
+        tagName: "tbody",
+        properties: {},
+        children: rows,
+      },
+    ],
+  }
+}
+
+function transformCustomBoxes(root: Root): void {
+  const walk = (node: Element | Root): void => {
+    if (!("children" in node)) return
+    for (const child of node.children) {
+      if (child.type !== "element") continue
+      const calloutType =
+        typeof child.properties?.dataCallout === "string"
+          ? child.properties.dataCallout.toLowerCase()
+          : ""
+      if (CUSTOM_BOX_TYPES.has(calloutType)) {
+        for (const inner of child.children) {
+          if (inner.type !== "element") continue
+          if (elementHasClass(inner, "callout-title")) {
+            for (const titlePart of inner.children) {
+              if (titlePart.type !== "element") continue
+              if (!elementHasClass(titlePart, "callout-title-inner")) continue
+              const text = normalizeCalloutDefaultTitle(hastText(titlePart))
+              if (text === normalizeCalloutDefaultTitle(calloutType)) {
+                titlePart.children = []
+              }
+            }
+          } else if (elementHasClass(inner, "callout-content")) {
+            for (let i = 0; i < inner.children.length; i++) {
+              const block = inner.children[i]
+              if (block.type === "element" && block.tagName === "ul") {
+                const table = convertKeyValueListToTable(block)
+                if (table) inner.children[i] = table
+              }
+            }
+          }
+        }
+      }
+      walk(child)
+    }
+  }
+  walk(root)
+}
+
 /**
  * A page's content as it is rendered: a copy of its tree with the transformers' `before`
  * transforms applied, transclusions inlined, then the page types' `treeTransforms` and the
@@ -451,6 +616,10 @@ export function transformPageContent(
 
   // transformers' render-time transforms of the finished content (e.g. encrypting it)
   for (const transform of after) transform(root, slug, componentData)
+
+  // Strip auto-generated default titles and convert `- **Label**: value` lists into 2-col tables
+  // inside custom boxes (ocbox, taxobox, infobox, sub-box, libbox, foldbox).
+  transformCustomBoxes(root)
   return root
 }
 

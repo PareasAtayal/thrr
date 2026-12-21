@@ -1,3 +1,550 @@
 @use "./variables.scss" as *;
 
 // put your custom CSS here!
+
+// ============================================================
+// 資訊框：ocbox（角色與神祇）、taxobox（生物）、infobox（作品）
+// 寬版資訊框：libbox（文庫）、foldbox（內文折疊框）— 佔滿內文寬度、不浮動
+// 次要資訊框：sub-box
+// 電腦版、平板：ocbox/taxobox/infobox/sub-box 靠右浮動，內文繞著它排；libbox/foldbox 佔滿寬度
+// 手機版：全部放在原本的位置、佔滿寬度
+// 其他未列出的 callout（例如 abstract、warning、cite 等）維持預設
+// ============================================================
+
+// 顏色變數（之後要調顏色改這裡就好）
+// 文字：淺色模式全黑、深色模式全白
+// 顏色只表現在：外框、標題欄底色、小標題（######）底色
+.callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"], [data-callout="sub-box"], [data-callout="libbox"], [data-callout="foldbox"]) {
+  --box-border: var(--lightgray);
+  --box-title-bg: var(--lightgray);
+  --box-bg: var(--light);
+  --box-text: #000000;
+  --color: var(--box-text);
+}
+
+[saved-theme="dark"] .callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"], [data-callout="sub-box"], [data-callout="libbox"], [data-callout="foldbox"]) {
+  --box-text: #ffffff;
+}
+
+// 主要資訊框共用的外觀
+.callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"]) {
+  float: right;
+  clear: right; // 兩個框連續出現時，上下疊放，不左右並排
+  width: 22em;
+  margin: 0 0 1rem 1.5rem;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid var(--box-border);
+  background-color: var(--box-bg);
+  color: var(--box-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+// 次要資訊框：比主要的窄一點
+.callout[data-callout="sub-box"] {
+  float: right;
+  clear: right;
+  width: 18em;
+  margin: 0 0 1rem 1.5rem;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid var(--box-border);
+  background-color: var(--box-bg);
+  color: var(--box-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+// 寬版資訊框（文庫、內文折疊框）：跟隨段落位置、佔滿內文寬度、不浮動
+.callout:is([data-callout="libbox"], [data-callout="foldbox"]) {
+  float: none;
+  width: 100%;
+  margin: 0 0 1rem 0;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid var(--box-border);
+  background-color: var(--box-bg);
+  color: var(--box-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+// 內文折疊框（foldbox）：字級、行高、靠左對齊與正文（1rem / 1.6rem）完全一致
+.callout[data-callout="foldbox"] {
+  font-size: 1rem;
+  line-height: 1.6rem;
+}
+
+// 以下規則六種框共用
+.callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"], [data-callout="sub-box"], [data-callout="libbox"], [data-callout="foldbox"]) {
+  // 標頭：底色使用 --box-title-bg、文字置中粗體，不顯示左邊預設圖示
+  & > .callout-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    text-align: center;
+    padding: 0.4rem 0.6rem;
+    background-color: var(--box-title-bg);
+    color: var(--box-text);
+
+    & > .callout-icon {
+      display: none;
+    }
+
+    & > .callout-title-inner,
+    & > .callout-title-inner > p {
+      color: var(--box-text);
+      font-weight: $boldWeight;
+      font-size: 1.15em;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  // 可摺疊／預設展開：隱藏原本右側箭頭，改在標題欄左側顯示三角形＋「展開／收合」
+  &.is-collapsible {
+    & > .callout-title {
+      justify-content: flex-start;
+      cursor: pointer;
+
+      & > .fold-callout-icon {
+        display: none;
+      }
+
+      &::before {
+        content: "▾ 收合";
+        flex: 0 0 auto;
+        font-size: 0.85em;
+        font-weight: $normalWeight;
+        color: var(--box-text);
+        white-space: nowrap;
+      }
+
+      & > .callout-title-inner {
+        flex: 1 1 auto;
+        text-align: center;
+
+        &:empty {
+          display: none;
+        }
+      }
+    }
+
+    &.is-collapsed > .callout-title::before {
+      content: "▸ 展開";
+    }
+  }
+
+  // 不可摺疊且沒有寫標題：不顯示空白標題列
+  &:not(.is-collapsible) > .callout-title:has(> .callout-title-inner:empty) {
+    display: none;
+  }
+
+  // 內容
+  & > .callout-content {
+    padding: 0.5rem;
+    color: var(--box-text);
+
+    // 圖片：不超出框的寬度，置中
+    & img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0.25rem auto;
+    }
+
+    // 圖片和圖說所在的段落置中
+    & p {
+      text-align: center;
+      margin: 0.25rem 0;
+      color: var(--box-text);
+    }
+
+    // 分區小標（######）：置中、底色使用 --box-title-bg
+    & h6 {
+      text-align: center;
+      font-size: 1em;
+      font-weight: $boldWeight;
+      margin: 0.5rem 0 0.25rem;
+      padding: 0.2rem 0.5rem;
+      background-color: var(--box-title-bg);
+      color: var(--box-text);
+
+      // 小標旁邊的連結圖示在框裡用不到，藏起來
+      & > a[role="anchor"] {
+        display: none;
+      }
+    }
+
+    // 欄位清單（> - **語言**: ...）：拿掉項目符號和縮排，內容靠左不置中
+    & ul {
+      list-style: none;
+      padding-left: 0;
+      margin: 0.25rem 0;
+      text-align: left;
+
+      & > li {
+        margin: 0.15rem 0;
+        padding-left: 0;
+        text-align: left;
+
+        & p {
+          text-align: left;
+        }
+      }
+
+      & .list-bullet {
+        display: none;
+      }
+    }
+
+    // Markdown 表格：內容靠左不置中
+    & table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 0.25rem 0;
+      text-align: left;
+
+      & th,
+      & td {
+        text-align: left;
+        color: var(--box-text);
+      }
+    }
+
+    // 自動轉出的欄位表格（- **欄位**: 內容）：左欄較窄、右欄較寬，<br> 在右格內換行
+    & table.box-kv-table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin: 0.25rem 0;
+      font-size: 0.875rem;
+      line-height: 1.5;
+
+      & th,
+      & td {
+        padding: 0.2rem 0.35rem;
+        vertical-align: top;
+        text-align: left;
+        border: none;
+        font-size: 0.875rem;
+        line-height: 1.5;
+        color: var(--box-text);
+        overflow-wrap: anywhere;
+      }
+
+      & th {
+        width: 4.5em;
+        font-weight: $boldWeight;
+      }
+
+      & td {
+        width: auto;
+      }
+    }
+  }
+}
+
+// libbox 內文與表格：文字統一 0.875rem
+.callout[data-callout="libbox"] > .callout-content {
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  & p,
+  & li,
+  & table,
+  & th,
+  & td {
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+}
+
+// 手機版：取消浮動，放在原位、佔滿寬度
+@media #{$mobile} {
+  .callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"], [data-callout="sub-box"]) {
+    float: none;
+    width: 100%;
+    margin: 0 0 1rem 0;
+  }
+}
+
+// foldbox 內文覆蓋：比照正文（靠左對齊、正常段落間距與行高）
+.callout[data-callout="foldbox"] > .callout-content {
+  padding: 0.75rem 1rem;
+  font-size: 1rem;
+  line-height: 1.6rem;
+  text-align: left;
+
+  & p {
+    text-align: left;
+    margin: 0.6rem 0;
+  }
+
+  & img {
+    margin: 0.5rem 0;
+  }
+}
+
+// 寫成 [!類型|notitle] 的框：不顯示標題列
+.callout[data-callout-metadata~="notitle"] > .callout-title {
+  display: none;
+}
+
+// 連到還沒寫的頁面：顯示成紅色（像維基百科的紅色連結）
+a.internal.broken {
+  color: #d73333;
+}
+
+// 404 頁面置中與大字樣式
+body[data-slug="404"] {
+  main.center > article {
+    text-align: center;
+  }
+
+  .not-found-shout {
+    font-size: 2rem;
+    font-weight: $boldWeight;
+    margin: 0.5rem 0 1.25rem;
+  }
+}
+
+// 參見與引文框（refer）：全寬、淺藍底色塡滿、無圖示、沒寫標題時直接隱藏標題列
+.callout[data-callout="refer"] {
+  --refer-bg: #e8f1f8;
+  --refer-text: #000000;
+  --color: var(--refer-text);
+
+  float: none;
+  width: 100%;
+  margin: 0.75rem 0;
+  padding: 0.5rem 0.75rem;
+  border-radius: 0;
+  border: 1px solid var(--refer-bg);
+  background-color: var(--refer-bg);
+  color: var(--refer-text);
+  font-size: 0.875rem;
+  line-height: 1.5;
+
+  & > .callout-title {
+    padding: 0;
+    margin: 0;
+    justify-content: flex-start;
+    color: var(--refer-text);
+
+    & > .callout-icon {
+      display: none;
+    }
+
+    & > .callout-title-inner,
+    & > .callout-title-inner > p {
+      color: var(--refer-text);
+      font-weight: $normalWeight;
+      margin: 0;
+    }
+
+    &:has(> .callout-title-inner:empty) {
+      display: none;
+    }
+  }
+
+  & > .callout-content {
+    color: var(--refer-text);
+
+    & p {
+      margin: 0;
+      color: var(--refer-text);
+    }
+  }
+}
+
+[saved-theme="dark"] .callout[data-callout="refer"] {
+  --refer-bg: #1f2d3a;
+  --refer-text: #ffffff;
+}
+
+// 單獨圖片＋圖說框（figbox）
+// - [!figbox|200]（預設）：靠右浮動、側邊小圖，文字繞排
+// - [!figbox|260]：靠右浮動、稍寬側邊小圖，文字繞排
+// - [!figbox|400]：置中、獨立成行，不被文字包圍
+.callout[data-callout="figbox"] {
+  --box-border: var(--lightgray);
+  --box-title-bg: var(--lightgray);
+  --box-bg: var(--light);
+  --box-text: #000000;
+  --color: var(--box-text);
+
+  float: right;
+  clear: right;
+  width: 220px;
+  max-width: 100%;
+  margin: 0 0 1rem 1.5rem;
+  padding: 0;
+  border-radius: 0;
+  border: 1px solid var(--box-border);
+  background-color: var(--box-bg);
+  color: var(--box-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+
+  &[data-callout-metadata~="260"] {
+    width: 280px;
+  }
+
+  &[data-callout-metadata~="400"] {
+    float: none;
+    clear: both;
+    width: fit-content;
+    max-width: min(420px, 100%);
+    margin: 1rem auto;
+  }
+
+  & > .callout-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.35rem 0.5rem;
+    background-color: var(--box-title-bg);
+    color: var(--box-text);
+
+    & > .callout-icon {
+      display: none;
+    }
+
+    & > .callout-title-inner,
+    & > .callout-title-inner > p {
+      color: var(--box-text);
+      font-weight: $boldWeight;
+      margin: 0;
+    }
+
+    &:has(> .callout-title-inner:empty) {
+      display: none;
+    }
+  }
+
+  & > .callout-content {
+    padding: 0.4rem;
+    text-align: center;
+    color: var(--box-text);
+
+    & img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto 0.25rem;
+    }
+
+    & p {
+      text-align: center;
+      margin: 0;
+      color: var(--box-text);
+    }
+  }
+}
+
+[saved-theme="dark"] .callout[data-callout="figbox"] {
+  --box-text: #ffffff;
+}
+
+@media #{$mobile} {
+  .callout[data-callout="figbox"] {
+    float: none;
+    width: fit-content;
+    max-width: 100%;
+    margin: 1rem auto;
+  }
+}
+
+// 橫排畫廊框（gallery）：類似維基百科的 <gallery>
+// 每個段落（圖片＋圖說）是一張卡片，螢幕變窄會自動換行
+.callout[data-callout="gallery"] {
+  --box-border: var(--lightgray);
+  --box-title-bg: var(--lightgray);
+  --box-bg: var(--light);
+  --box-text: #000000;
+  --color: var(--box-text);
+
+  float: none;
+  clear: both;
+  width: 100%;
+  margin: 1rem 0;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  background-color: transparent;
+  color: var(--box-text);
+  font-size: 0.875rem;
+  line-height: 1.45;
+
+  & > .callout-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 0.35rem 0.6rem;
+    margin-bottom: 0.5rem;
+    background-color: var(--box-title-bg);
+    color: var(--box-text);
+
+    & > .callout-icon {
+      display: none;
+    }
+
+    & > .callout-title-inner,
+    & > .callout-title-inner > p {
+      color: var(--box-text);
+      font-weight: $boldWeight;
+      margin: 0;
+    }
+
+    &:has(> .callout-title-inner:empty) {
+      display: none;
+    }
+  }
+
+  & > .callout-content {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 0;
+    color: var(--box-text);
+
+    & > p {
+      flex: 0 1 210px;
+      margin: 0;
+      padding: 0.4rem;
+      border: 1px solid var(--box-border);
+      background-color: var(--box-bg);
+      text-align: center;
+      color: var(--box-text);
+    }
+
+    & img {
+      display: block;
+      max-width: 100%;
+      height: auto;
+      margin: 0 auto 0.25rem;
+    }
+  }
+}
+
+[saved-theme="dark"] .callout[data-callout="gallery"] {
+  --box-text: #ffffff;
+}
+
+// 網站名稱下方的副標題
+.page-title::after {
+  content: "魅惑的尾鰭全書";
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  font-weight: normal;
+  color: var(--gray);
+}
