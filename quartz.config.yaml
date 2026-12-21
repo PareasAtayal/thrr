@@ -84,8 +84,8 @@ plugins:
     enabled: true
     order: 50
     layout:
-      position: right
-      priority: 30
+      position: left
+      priority: 40
   - source: "@quartz-community/description"
     enabled: true
     order: 70
@@ -156,7 +156,7 @@ plugins:
       position: left
       priority: 50
   - source: "@quartz-community/graph"
-    enabled: true
+    enabled: false
     layout:
       position: right
       priority: 10
@@ -169,7 +169,7 @@ plugins:
       groupOptions:
         grow: true
   - source: "@quartz-community/backlinks"
-    enabled: true
+    enabled: false
     layout:
       position: right
       priority: 50
@@ -247,15 +247,13 @@ plugins:
     options:
       includeAll: false
       includedProperties:
-        - description
         - tags
-        - aliases
       excludedProperties: []
       hidePropertiesView: false
     order: 5
     layout:
-      position: beforeBody
-      priority: 15
+      position: afterBody
+      priority: 5
       display: all
   - source: "@quartz-community/obsidian-plugin-excalidraw"
     enabled: true

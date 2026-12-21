@@ -548,3 +548,91 @@ body[data-slug="404"] {
   font-weight: normal;
   color: var(--gray);
 }
+
+// 正文後的屬性區：不顯示「Properties」標題，只留標籤
+.note-properties > summary {
+  display: none;
+}
+
+// 閱讀模式按鈕：將書本圖示改成直覺的文字（「收合側欄」／「展開側欄」）
+button.readermode {
+  width: auto;
+  height: auto;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--lightgray);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  line-height: 1.2;
+  color: var(--darkgray);
+  white-space: nowrap;
+
+  & > svg {
+    display: none;
+  }
+
+  &::before {
+    content: "隱藏";
+  }
+}
+
+[reader-mode="on"] button.readermode::before {
+  content: "顯示";
+}
+
+// 手機版：目錄（.toc）移入探索漢堡選單內時，確保顯示於探索清單上方並與其區隔
+@media #{$mobile} {
+  .explorer-content > .toc {
+    display: block;
+    margin-bottom: 0.75rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--lightgray);
+  }
+}
+
+// ============================================================
+// 資料夾頁、標籤頁的清單：字小一點、不顯示日期、標籤排成一行
+// ============================================================
+.page-listing .section-ul {
+  list-style: none;
+  padding-left: 0;
+
+  & > .section-li {
+    margin: 0;
+    border-bottom: 1px solid var(--lightgray);
+  }
+
+  & .section {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.25rem 0.75rem;
+    padding: 0.4rem 0;
+
+    // 日期：不顯示
+    & > .meta {
+      display: none;
+    }
+
+    // 頁面標題：跟內文差不多大
+    & .desc h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0;
+    }
+
+    // 標籤：小字、排在同一行，太多時才換行
+    & ul.tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      font-size: 0.75rem;
+
+      & > li {
+        margin: 0;
+      }
+    }
+  }
+}

@@ -682,6 +682,41 @@ export function renderPage(
       {pageResources.js
         .filter((resource) => resource.loadTime === "afterDOMReady")
         .map((res) => JSResourceToScriptElement(res, true))}
+      <script
+        data-persist="true"
+        dangerouslySetInnerHTML={{
+          __html: `
+          (function () {
+            var mq = window.matchMedia("(max-width: 800px)");
+            function syncMobileToc() {
+              var toc = document.querySelector(".toc");
+              var explorer = document.querySelector(".explorer");
+              var explorerContent = explorer && explorer.querySelector(".explorer-content");
+              var explorerList = explorerContent && explorerContent.querySelector(".explorer-ul");
+              var leftSidebar = document.querySelector("aside.left");
+              if (!toc || !explorer || !explorerContent || !explorerList || !leftSidebar) return;
+
+              if (mq.matches) {
+                if (toc.parentElement !== explorerContent) {
+                  explorerContent.insertBefore(toc, explorerList);
+                }
+              } else {
+                if (toc.parentElement !== leftSidebar) {
+                  leftSidebar.insertBefore(toc, explorer);
+                }
+              }
+            }
+            document.addEventListener("nav", syncMobileToc);
+            mq.addEventListener("change", syncMobileToc);
+            if (document.readyState === "loading") {
+              document.addEventListener("DOMContentLoaded", syncMobileToc);
+            } else {
+              syncMobileToc();
+            }
+          })();
+          `,
+        }}
+      />
     </html>
   )
 
@@ -693,5 +728,7 @@ export function renderPage(
       ? withOfflineLinks(true, slug, pageSlugs(ctx), () => render(doc))
       : render(doc),
   )
-  return "<!DOCTYPE html>\n" + html
+  // Rewrite bundled @quartz-community/tag-page & folder-page zh-TW copy without editing node_modules/
+  const localizedHtml = html.replace(/(此(?:資料夾|標籤)下有 \d+ )條筆記。/g, "$1個頁面。")
+  return "<!DOCTYPE html>\n" + localizedHtml
 }

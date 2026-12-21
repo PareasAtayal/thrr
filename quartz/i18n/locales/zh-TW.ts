@@ -72,12 +72,12 @@ export default {
     },
     folderContent: {
       folder: "資料夾",
-      itemsUnderFolder: ({ count }) => `此資料夾下有 ${count} 條筆記。`,
+      itemsUnderFolder: ({ count }) => `此資料夾下有 ${count} 個頁面。`,
     },
     tagContent: {
       tag: "標籤",
       tagIndex: "標籤索引",
-      itemsUnderTag: ({ count }) => `此標籤下有 ${count} 條筆記。`,
+      itemsUnderTag: ({ count }) => `此標籤下有 ${count} 個頁面。`,
       showingFirst: ({ count }) => `顯示前 ${count} 個標籤。`,
       totalTags: ({ count }) => `總共有 ${count} 個標籤。`,
     },
