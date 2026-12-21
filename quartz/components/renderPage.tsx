@@ -713,6 +713,112 @@ export function renderPage(
             } else {
               syncMobileToc();
             }
+
+            // Lightweight image lightbox (supports SPA nav, captions, Esc/backdrop/✕ close, native pinch-zoom)
+            var lbOverlay = null;
+            var lbImg = null;
+            var lbCaption = null;
+            var prevOverflow = "";
+
+            function getImageCaption(img) {
+              var figure = img.closest("figure");
+              if (figure) {
+                var figcap = figure.querySelector("figcaption");
+                if (figcap && figcap.textContent.trim()) return figcap.textContent.trim();
+              }
+              var p = img.closest("p");
+              if (p) {
+                var parts = [];
+                var node = img.nextSibling;
+                while (node) {
+                  if (node.nodeType === 1 && node.tagName === "IMG") break;
+                  if (node.nodeType === 1 && node.tagName === "BR") {
+                    parts.push(" ");
+                  } else if (node.textContent) {
+                    parts.push(node.textContent);
+                  }
+                  node = node.nextSibling;
+                }
+                var text = parts.join("").replace(/\s+/g, " ").trim();
+                if (text) return text;
+              }
+              var alt = (img.getAttribute("alt") || "").trim();
+              return alt;
+            }
+
+            function ensureLightbox() {
+              if (lbOverlay) return;
+              lbOverlay = document.createElement("div");
+              lbOverlay.className = "img-lightbox";
+              lbOverlay.setAttribute("role", "dialog");
+              lbOverlay.setAttribute("aria-modal", "true");
+              lbOverlay.setAttribute("aria-label", "圖片放大檢視");
+              lbOverlay.hidden = true;
+
+              var closeBtn = document.createElement("button");
+              closeBtn.type = "button";
+              closeBtn.className = "img-lightbox-close";
+              closeBtn.setAttribute("aria-label", "關閉");
+              closeBtn.textContent = "✕";
+
+              var inner = document.createElement("div");
+              inner.className = "img-lightbox-inner";
+
+              lbImg = document.createElement("img");
+              lbImg.className = "img-lightbox-img";
+              lbImg.alt = "";
+
+              lbCaption = document.createElement("div");
+              lbCaption.className = "img-lightbox-caption";
+
+              inner.appendChild(lbImg);
+              inner.appendChild(lbCaption);
+              lbOverlay.appendChild(closeBtn);
+              lbOverlay.appendChild(inner);
+              document.body.appendChild(lbOverlay);
+
+              closeBtn.addEventListener("click", closeLightbox);
+              lbOverlay.addEventListener("click", function (e) {
+                if (e.target === lbOverlay || e.target === inner) {
+                  closeLightbox();
+                }
+              });
+            }
+
+            function openLightbox(img) {
+              ensureLightbox();
+              lbImg.src = img.currentSrc || img.src;
+              lbImg.alt = img.alt || "";
+              var caption = getImageCaption(img);
+              lbCaption.textContent = caption;
+              lbCaption.hidden = !caption;
+              prevOverflow = document.body.style.overflow;
+              document.body.style.overflow = "hidden";
+              lbOverlay.hidden = false;
+              lbOverlay.scrollTop = 0;
+            }
+
+            function closeLightbox() {
+              if (!lbOverlay || lbOverlay.hidden) return;
+              lbOverlay.hidden = true;
+              lbImg.removeAttribute("src");
+              document.body.style.overflow = prevOverflow;
+            }
+
+            document.addEventListener("click", function (e) {
+              var target = e.target;
+              if (!target || target.tagName !== "IMG") return;
+              if (!target.closest("article")) return;
+              if (target.closest("a")) return;
+              if (target.classList.contains("img-lightbox-img")) return;
+              openLightbox(target);
+            });
+
+            document.addEventListener("keydown", function (e) {
+              if (e.key === "Escape") closeLightbox();
+            });
+
+            document.addEventListener("nav", closeLightbox);
           })();
           `,
         }}

@@ -589,6 +589,116 @@ button.readermode {
   }
 }
 
+// 目錄：拿掉粗體、字級小一點
+.toc .toc-content {
+  font-size: 0.85rem;
+  line-height: 1.4;
+
+  & a,
+  & a.in-view {
+    font-weight: $normalWeight;
+    font-size: 0.85rem;
+  }
+}
+
+// 日期（content-meta）：隱藏閱讀時間與逗號、字級改小並靠右對齊
+p.content-meta {
+  font-size: 0.78rem;
+  color: var(--gray);
+  text-align: right;
+  margin: 0.15rem 0 0.5rem;
+
+  & > span {
+    display: none;
+  }
+
+  &[show-comma="true"] > *::after {
+    content: none;
+  }
+}
+
+// 圖片放大檢視（lightbox）：正文內非連結圖片顯示放大游標，點擊後置中放大顯示
+article img {
+  cursor: zoom-in;
+}
+
+article a img {
+  cursor: pointer;
+}
+
+.img-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.75rem 1rem 1.5rem;
+  background-color: rgba(0, 0, 0, 0.85);
+  overflow: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pinch-zoom pan-x pan-y;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+.img-lightbox-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  max-width: 100%;
+  max-height: 100%;
+  touch-action: pinch-zoom pan-x pan-y;
+}
+
+.img-lightbox-img {
+  display: block;
+  max-width: 92vw;
+  max-height: 80vh;
+  width: auto;
+  height: auto;
+  object-fit: contain;
+  cursor: default;
+  touch-action: pinch-zoom pan-x pan-y;
+  user-select: none;
+}
+
+.img-lightbox-caption {
+  margin-top: 0.65rem;
+  max-width: 90vw;
+  color: #f0f0f0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.img-lightbox-close {
+  position: fixed;
+  top: 0.75rem;
+  right: 0.85rem;
+  z-index: 10000;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: 1.2rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+
+  &:hover {
+    background-color: rgba(255, 255, 255, 0.28);
+  }
+}
+
 // ============================================================
 // 資料夾頁、標籤頁的清單：字小一點、不顯示日期、標籤排成一行
 // ============================================================
