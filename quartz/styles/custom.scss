@@ -840,11 +840,11 @@ a.external.external-link {
       text-align: left;
     }
 
-    // 科白、科介
+    // 科白、科介（淺色模式用深紫紅 #b030b0，深色模式保留 violet）
     & i {
       font-style: normal;
       font-size: 0.875em;
-      color: violet;
+      color: #b030b0;
     }
 
     // 唱詞（不影響 Markdown 的 **strong**）
@@ -865,4 +865,8 @@ a.external.external-link {
   .callout[data-callout="zaju"] > .callout-content b {
     font-size: 1.15em;
   }
+}
+
+[saved-theme="dark"] .callout[data-callout="zaju"] > .callout-content i {
+  color: violet;
 }
