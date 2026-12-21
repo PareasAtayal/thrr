@@ -835,6 +835,12 @@ export function renderPage(
       : render(doc),
   )
   // Rewrite bundled @quartz-community/tag-page & folder-page zh-TW copy without editing node_modules/
-  const localizedHtml = html.replace(/(此(?:資料夾|標籤)下有 \d+ )條筆記。/g, "$1個頁面。")
+  // and inject apple-touch-icon right next to the existing favicon link (no extra core file changes).
+  const localizedHtml = html
+    .replace(/(此(?:資料夾|標籤)下有 \d+ )條筆記。/g, "$1個頁面。")
+    .replace(
+      /(<link rel="icon" href="([^"]*)static\/icon\.png"[^>]*\/>)/,
+      '$1<link rel="apple-touch-icon" sizes="180x180" href="$2static/apple-touch-icon.png"/>',
+    )
   return "<!DOCTYPE html>\n" + localizedHtml
 }
