@@ -783,3 +783,86 @@ a.external.external-link {
     display: none !important;
   }
 }
+
+// ============================================================
+// 雜劇劇本 Callout（zaju）
+// - 外觀同一般正文：無外框、無底色、無圖示、不浮動、佔滿寬度、clear: both
+// - 有寫標題顯示粗體；沒寫標題（經 renderPage.tsx 清空預設 "Zaju"）完全隱藏標題列
+// - <i> 科白：取消斜體、0.875em、紫色
+// - <b> 唱詞：1.25em（手機 1.15em）、粗體；內含 <u> 襯字去掉底線並縮小
+// ============================================================
+.callout[data-callout="zaju"] {
+  --color: var(--dark);
+
+  float: none;
+  clear: both;
+  width: 100%;
+  margin: 1rem 0;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background-color: transparent;
+  color: var(--dark);
+  font-size: 1rem;
+  line-height: 1.6rem;
+
+  & > .callout-title {
+    justify-content: flex-start;
+    padding: 0 0 0.35rem;
+    margin: 0;
+    background-color: transparent;
+    color: var(--dark);
+
+    & > .callout-icon {
+      display: none;
+    }
+
+    & > .callout-title-inner,
+    & > .callout-title-inner > p {
+      color: var(--dark);
+      font-weight: $boldWeight;
+      margin: 0;
+    }
+
+    &:has(> .callout-title-inner:empty) {
+      display: none;
+    }
+  }
+
+  & > .callout-content {
+    padding: 0;
+    color: var(--dark);
+    font-size: 1rem;
+    line-height: 1.6rem;
+
+    & p {
+      margin: 0.6rem 0;
+      text-align: left;
+    }
+
+    // 科白、科介
+    & i {
+      font-style: normal;
+      font-size: 0.875em;
+      color: violet;
+    }
+
+    // 唱詞（不影響 Markdown 的 **strong**）
+    & b {
+      font-size: 1.25em;
+      font-weight: $boldWeight;
+    }
+
+    // 襯字（改用 <u>：去掉底線、縮小，僅限 [!zaju] 框內）
+    & u {
+      font-size: smaller;
+      text-decoration: none;
+    }
+  }
+}
+
+@media #{$mobile} {
+  .callout[data-callout="zaju"] > .callout-content b {
+    font-size: 1.15em;
+  }
+}

@@ -431,6 +431,7 @@ const CUSTOM_BOX_TYPES = new Set([
   "refer",
   "figbox",
   "gallery",
+  "zaju",
 ])
 
 function hastText(node: ElementContent): string {
@@ -569,7 +570,7 @@ function transformCustomBoxes(root: Root): void {
                 titlePart.children = []
               }
             }
-          } else if (elementHasClass(inner, "callout-content")) {
+          } else if (calloutType !== "zaju" && elementHasClass(inner, "callout-content")) {
             for (let i = 0; i < inner.children.length; i++) {
               const block = inner.children[i]
               if (block.type === "element" && block.tagName === "ul") {
