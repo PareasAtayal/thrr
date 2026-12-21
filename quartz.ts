@@ -1,4 +1,52 @@
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
+import * as ExternalPlugin from "./.quartz/plugins"
+
+// 左側選單的排序規則
+ExternalPlugin.Explorer({
+    sortFn: (a, b) => {
+        // 八大類的排列順序：填「資料夾名稱」，照想要的順序排
+        const order = [
+            "character", // 角色與神祇
+            "geography", // 地理與政權
+            "organism", // 生物
+            "landmark", // 建築與地標
+            "culture", // 文化與語言
+            "creation", // 器物與作品
+            "event", // 歷史與事件
+            "story", // 文庫
+        ]
+
+        // 最上層（八大類那一層）照上面的順序排
+        if (a.slugSegments.length === 1 && b.slugSegments.length === 1) {
+            const ia = order.indexOf(a.slugSegment)
+            const ib = order.indexOf(b.slugSegment)
+            if (ia !== -1 || ib !== -1) {
+                // 不在清單裡的排到最後
+                return (ia === -1 ? order.length : ia) - (ib === -1 ? order.length : ib)
+            }
+        }
+
+        // 其他層維持預設：資料夾在前、檔案在後，再照名稱排
+        if (a.isFolder !== b.isFolder) return a.isFolder ? -1 : 1
+        return a.displayName.localeCompare(b.displayName, undefined, {
+            numeric: true,
+            sensitivity: "base",
+        })
+    },
+})
+
+// 資料夾頁、標籤頁的清單排序：資料夾在前，再照標題排（數字照大小、中文照筆畫）
+const byTitle = (f1: any, f2: any) => {
+    const isFolder = (slug: string) => slug === "index" || slug.endsWith("/index")
+    const a = isFolder(f1.slug ?? "")
+    const b = isFolder(f2.slug ?? "")
+    if (a !== b) return a ? -1 : 1
+    const t1 = f1.frontmatter?.title ?? ""
+    const t2 = f2.frontmatter?.title ?? ""
+    return t1.localeCompare(t2, "zh-Hant-TW", { numeric: true, sensitivity: "base" })
+}
+ExternalPlugin.FolderPage({ sort: byTitle })
+ExternalPlugin.TagPage({ sort: byTitle })
 
 const config = await loadQuartzConfig()
 export default config
