@@ -766,3 +766,20 @@ a.external.external-link {
 ) .callout-content img + br {
   display: none;
 }
+
+// ============================================================
+// 搜尋結果：只顯示標題
+// ============================================================
+
+// 所有裝置：結果卡片不顯示內文摘要和標籤，只留標題
+.search .search-layout > .results-container .result-card > p,
+.search .search-layout > .results-container .result-card > ul.tags {
+  display: none;
+}
+
+// 手機：不顯示整頁預覽（電腦版的預覽在右側，保留）
+@media #{$mobile} {
+  .search > .search-container > .search-space > .search-preview {
+    display: none !important;
+  }
+}
