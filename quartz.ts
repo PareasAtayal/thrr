@@ -3,6 +3,7 @@ import * as ExternalPlugin from "./.quartz/plugins"
 import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
 import { componentRegistry } from "./quartz/components/registry"
 import Waline from "./quartz/components/Waline"
+import WalineCount from "./quartz/components/WalineCount"
 
 // 左側選單的排序規則與點擊行為
 ExternalPlugin.Explorer({
@@ -71,17 +72,31 @@ componentRegistry.register("waline", Waline, "local", {
     defaultPosition: "afterBody",
     defaultPriority: 10,
 })
+componentRegistry.register("waline-count", WalineCount, "local", {
+    name: "waline-count",
+    displayName: "WalineCount",
+    description: "Waline comment count box for right sidebar",
+    version: "1.0.0",
+    defaultPosition: "right",
+    defaultPriority: 1,
+})
 const walineInstance = componentRegistry.instantiate(Waline)
+const walineCountInstance = componentRegistry.instantiate(WalineCount)
 const baseLayout = await loadQuartzLayout()
 const contentAfterBody = [
     ...(baseLayout.byPageType.content?.afterBody ?? baseLayout.defaults.afterBody),
     walineInstance,
+]
+const contentRight = [
+    walineCountInstance,
+    ...(baseLayout.byPageType.content?.right ?? baseLayout.defaults.right),
 ]
 // 傳入 layoutOverrides 才會透過 Quartz v5 官方機制原地更新 activeLayout
 export const layout = await loadQuartzLayout({
     byPageType: {
         content: {
             afterBody: contentAfterBody,
+            right: contentRight,
         },
     },
 })

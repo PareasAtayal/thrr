@@ -713,8 +713,23 @@ button.readermode {
 
 // 手機版：目錄（.toc）移入探索漢堡選單內時，讓整個 .explorer-content 可捲動到底部
 // 並將目錄與探索字級調大到略大於內文（1.05rem），底部留白避免擠在底端
+// 同時將捲動區從上方 3.5rem 開始，避免捲動時文字與左上角三條線（≡）圖示重疊
 @media #{$mobile} {
+  .explorer:not(.collapsed) > button.mobile-explorer {
+    position: fixed;
+    top: 0.75rem;
+    left: 1rem;
+    z-index: 120;
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
   .explorer .explorer-content {
+    top: 3.5rem;
+    height: calc(100dvh - 3.5rem);
+    max-height: calc(100dvh - 3.5rem);
+    padding-top: 1rem;
+    border-top: 1px solid var(--lightgray);
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     padding-bottom: 5rem;
