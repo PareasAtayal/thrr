@@ -8,7 +8,7 @@ title: 魅河百科，魅惑的尾鰭全書
 
 >[!libbox|chapter]
 > <h1><font color=grey>十年大夢</font></h1>
-> <h1><font color=darkgrey>愛恨破浮屠<font></h1>
+> <h1><font color=darkgrey>愛恨破浮屠</font></h1>
 
 >[!refer] 
 ><span class="sz">mye zung kan kan，i hei lan lan。sung kwei cyin yang，mo mo yal shang。</span>

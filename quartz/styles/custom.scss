@@ -250,10 +250,18 @@
   }
 }
 
-// libbox 內文與表格：文字統一 0.875rem
+// libbox 內文與表格：文字統一 0.875rem；標題（h1～h5）置中
 .callout[data-callout="libbox"] > .callout-content {
   font-size: 0.875rem;
   line-height: 1.5;
+
+  & h1,
+  & h2,
+  & h3,
+  & h4,
+  & h5 {
+    text-align: center;
+  }
 
   & p,
   & li,
