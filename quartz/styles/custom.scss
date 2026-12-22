@@ -812,6 +812,7 @@ a.external.external-link {
 }
 
 // 資訊框／圖框／畫廊內的圖片已設 display: block 會自動換行，隱藏緊接在後的 <br> 避免圖片與圖說之間多出一行空白
+// 本地圖片會被包在 span.image-embed 裡，所以同時處理 img + br 和 .image-embed + br
 .callout:is(
   [data-callout="ocbox"],
   [data-callout="taxobox"],
@@ -820,8 +821,16 @@ a.external.external-link {
   [data-callout="libbox"],
   [data-callout="figbox"],
   [data-callout="gallery"]
-) .callout-content img + br {
-  display: none;
+) .callout-content {
+  & .image-embed {
+    display: block;
+    margin: 0;
+  }
+
+  & img + br,
+  & .image-embed + br {
+    display: none;
+  }
 }
 
 // ============================================================

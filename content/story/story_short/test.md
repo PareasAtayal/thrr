@@ -31,37 +31,37 @@
 ```
 >[!figbox|400]
 >![|400](位置)
-><span style="font-size:0.875em">圖說</span>
+>圖說
 ```
 260
 ```
 >[!figbox|200]
 >![|260](21052611.jpg)
-><span style="font-size:0.875em">圖說</span>
+>圖說
 ```
 
 
 >[!figbox|200] 啊
 >![|260](21052611.jpg)
-><span style="font-size:0.875em">圖說</span>
+>圖說
 
 #### Gallery
 
 ```
 > [!gallery]
 > ![|200](圖1網址)
-> <span style="font-size:0.875em">圖說</span>
+> 圖說
 >
 > ![|200](圖2網址)
-> <span style="font-size:0.875em">圖說</span>
+> 圖說
 ```
 
 > [!gallery]
 >![|260](21052611.jpg)
-> <span style="font-size:0.875em">圖說</span>
+> 圖說
 >
 >![|260](21052611.jpg)
-> <span style="font-size:0.875em">圖說</span>
+> 圖說
 
 ## 模塊雛形
 
@@ -80,7 +80,7 @@
 > [!ocbox] 名字<br>原語言的本名
 > 主要別稱
 > ![|400](http://false)
-> <span style="font-size:0.875em">圖說</span>
+> 圖說
 > ###### 重要職位
 > - **任期**: 
 > - **君主**: 
@@ -358,6 +358,6 @@
 
 >[!foldbox]
 >![|260](21052611.jpg)
-><span style="font-size:0.875em">圖說</span>
+>圖說
 
 
