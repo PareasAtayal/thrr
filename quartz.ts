@@ -1,6 +1,8 @@
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import * as ExternalPlugin from "./.quartz/plugins"
 import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
+import { componentRegistry } from "./quartz/components/registry"
+import Waline from "./quartz/components/Waline"
 
 // 左側選單的排序規則與點擊行為
 ExternalPlugin.Explorer({
@@ -59,4 +61,27 @@ const config = await loadQuartzConfig()
 // 魅河百科自訂轉換外掛：化石時間條 {{fossil: ...}} 與保育狀況 {{LC}} 等
 config.plugins.transformers.push(WikiTemplates())
 export default config
-export const layout = await loadQuartzLayout()
+
+// 註冊並掛載 Waline 留言區到 afterBody（排在 note-properties priority 5 後面）
+componentRegistry.register("waline", Waline, "local", {
+    name: "waline",
+    displayName: "Waline",
+    description: "Waline comments section",
+    version: "1.0.0",
+    defaultPosition: "afterBody",
+    defaultPriority: 10,
+})
+const walineInstance = componentRegistry.instantiate(Waline)
+const baseLayout = await loadQuartzLayout()
+const contentAfterBody = [
+    ...(baseLayout.byPageType.content?.afterBody ?? baseLayout.defaults.afterBody),
+    walineInstance,
+]
+// 傳入 layoutOverrides 才會透過 Quartz v5 官方機制原地更新 activeLayout
+export const layout = await loadQuartzLayout({
+    byPageType: {
+        content: {
+            afterBody: contentAfterBody,
+        },
+    },
+})

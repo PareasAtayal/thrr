@@ -1,6 +1,7 @@
 @use "sass:list";
 @use "sass:string";
 @use "./variables.scss" as *;
+@use "../components/styles/waline.scss";
 
 // put your custom CSS here!
 
@@ -1058,6 +1059,16 @@ a.external.external-link {
 
 .iucn-field {
   margin: 0.25rem 0;
+
+  // 避免深色模式主題樣式蓋掉 DD／NE 等淺底徽章的文字顏色，確保始終為清楚黑字
+  & svg.iucn-status[aria-label="資料缺乏"] text,
+  & svg.iucn-status[aria-label="未評估"] text {
+    fill: #000000 !important;
+  }
+
+  & svg.iucn-status text[fill="#000000"] {
+    fill: #000000 !important;
+  }
 }
 
 // ============================================================

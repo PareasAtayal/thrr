@@ -1,0 +1,143 @@
+@use "../../styles/variables.scss" as *;
+
+// ============================================================
+// Waline 頁底留言區（素淨百科風格，支援深色模式與手機好點選）
+// ============================================================
+.waline-comments {
+  margin-top: 2.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--lightgray);
+  font-family: var(--bodyFont);
+
+  & > h2#comments {
+    margin: 0 0 1rem;
+    font-size: 1.25rem;
+    font-weight: $boldWeight;
+    color: var(--dark);
+    border-bottom: none;
+  }
+}
+
+#waline {
+  font-family: var(--bodyFont);
+
+  --waline-font-size: 0.95rem;
+  --waline-white: var(--light);
+  --waline-light-grey: var(--lightgray);
+  --waline-dark-grey: var(--gray);
+  --waline-color: var(--dark);
+  --waline-bg-color: var(--light);
+  --waline-bg-color-light: var(--light);
+  --waline-bg-color-hover: var(--highlight);
+  --waline-border-color: var(--lightgray);
+  --waline-border: 1px solid var(--lightgray);
+  --waline-theme-color: var(--secondary);
+  --waline-active-color: var(--tertiary);
+  --waline-info-bg-color: var(--highlight);
+  --waline-info-color: var(--gray);
+
+  .wl-panel {
+    margin: 0 0 1.25rem;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .wl-btn {
+    border-radius: 2px;
+    font-family: var(--bodyFont);
+  }
+
+  .wl-btn.primary {
+    background-color: var(--secondary);
+    border-color: var(--secondary);
+    color: #fff;
+  }
+
+  .wl-editor,
+  .wl-input {
+    font-family: var(--bodyFont);
+    color: var(--dark);
+    background-color: var(--light);
+  }
+
+  .wl-card {
+    border-bottom-color: var(--lightgray);
+  }
+
+  .wl-meta > span {
+    background-color: var(--highlight);
+    color: var(--darkgray);
+  }
+
+  // 隱藏訂閱評論（RSS）與 Waline 區塊內的獨立署名（合併到頁尾同一行）
+  .wl-rss,
+  a[href*="rss"],
+  .wl-power {
+    display: none;
+  }
+
+  @media #{$mobile} {
+    .wl-btn,
+    .wl-input,
+    .wl-login-info,
+    .wl-actions > * {
+      min-height: 44px;
+    }
+
+    .wl-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 1rem;
+    }
+
+    .wl-editor {
+      min-height: 6rem;
+      font-size: 1rem;
+    }
+  }
+}
+
+html[saved-theme="dark"] #waline {
+  --waline-white: #161618;
+  --waline-bg-color: #161618;
+  --waline-bg-color-light: #1e1e22;
+  --waline-color: #ebebec;
+  --waline-border-color: #393639;
+  --waline-dark-grey: #a0a0a0;
+  --waline-light-grey: #555555;
+  --waline-info-bg-color: #232327;
+  --waline-info-color: #b5b5b5;
+
+  .wl-btn.primary {
+    color: #161618;
+  }
+}
+
+// 頁尾合併署名：Quartz 與 Waline 縮成同一行小字放在最底
+footer[data-quartz-plugin="footer"] {
+  margin-top: 2rem;
+  margin-bottom: 1.5rem;
+  opacity: 0.75;
+  font-size: 0.72rem;
+  color: var(--gray);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+
+  & > p {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--gray);
+  }
+
+  & > p::after {
+    content: " · Comments by Waline";
+  }
+
+  & > ul {
+    display: none;
+  }
+}

@@ -3,7 +3,7 @@ title: 魅河百科，魅惑的尾鰭全書
 ---
 >[!refer|refer]
 ><center><h1>　歡迎來到魅河百科！</h1></center>
-><center><span class="sz">㸌繁曙霜墜，寂塵中。</span></center>
+><center><span class="sz">　㸌繁曙霜墜，寂塵中。</span></center>
 ><center><sup>2 active editors　 ·　 N helpers</sup></center>
 
 >[!figbox|400]
