@@ -689,21 +689,44 @@ export function renderPage(
           __html: `
           (function () {
             var mq = window.matchMedia("(max-width: 800px)");
+            function getOrCreateLeftScrollArea(leftSidebar) {
+              var area = leftSidebar.querySelector(":scope > .left-scroll-area");
+              if (!area) {
+                area = document.createElement("div");
+                area.className = "left-scroll-area";
+                leftSidebar.appendChild(area);
+              }
+              return area;
+            }
+
             function syncMobileToc() {
               var toc = document.querySelector(".toc");
               var explorer = document.querySelector(".explorer");
               var explorerContent = explorer && explorer.querySelector(".explorer-content");
               var explorerList = explorerContent && explorerContent.querySelector(".explorer-ul");
               var leftSidebar = document.querySelector("aside.left");
-              if (!toc || !explorer || !explorerContent || !explorerList || !leftSidebar) return;
+              if (!explorer || !explorerContent || !explorerList || !leftSidebar) return;
 
               if (mq.matches) {
-                if (toc.parentElement !== explorerContent) {
+                // 手機版：把目錄移進探索漢堡選單（放在探索清單上方）
+                if (toc && toc.parentElement !== explorerContent) {
                   explorerContent.insertBefore(toc, explorerList);
                 }
+                var existingArea = leftSidebar.querySelector(":scope > .left-scroll-area");
+                if (existingArea && explorer.parentElement === existingArea) {
+                  leftSidebar.appendChild(explorer);
+                }
               } else {
-                if (toc.parentElement !== leftSidebar) {
-                  leftSidebar.insertBefore(toc, explorer);
+                // 電腦版：站名與搜尋固定於上方，目錄與探索放進同一個可捲動區塊（無 sticky / 自動收合）
+                var area = getOrCreateLeftScrollArea(leftSidebar);
+                if (toc && toc.parentElement !== area) {
+                  area.insertBefore(toc, area.firstChild);
+                }
+                if (explorer.parentElement !== area) {
+                  area.appendChild(explorer);
+                }
+                if (toc && explorer && toc.nextElementSibling !== explorer) {
+                  area.insertBefore(toc, explorer);
                 }
               }
             }
@@ -722,6 +745,8 @@ export function renderPage(
             var prevOverflow = "";
 
             function getImageCaption(img) {
+              var alt = (img.getAttribute("alt") || "").trim();
+              if (alt) return alt;
               var figure = img.closest("figure");
               if (figure) {
                 var figcap = figure.querySelector("figcaption");
@@ -744,7 +769,7 @@ export function renderPage(
                 var text = parts.join("").replace(/\s+/g, " ").trim();
                 if (text) return text;
               }
-              return (img.getAttribute("alt") || "").trim();
+              return "";
             }
 
             function ensureLightbox() {
