@@ -1114,17 +1114,17 @@ a[data-footnote-preview] {
 }
 
 // ============================================================
-// 翔豸語字體（SyweziOracle2602）
+// 翔豸語字體（SyweziOracle2603）
 // 用法：<span class="sz">淵蝀丹熙</span>
 // ============================================================
 @font-face {
-  font-family: "SyweziOracle2602";
-  src: url("./static/fonts/SyweziOracle2602.woff2") format("woff2");
+  font-family: "SyweziOracle2603";
+  src: url("./static/fonts/SyweziOracle2603.woff2") format("woff2");
   font-display: swap;
 }
 
 .sz {
-  font-family: "SyweziOracle2602", var(--bodyFont);
+  font-family: "SyweziOracle2603", var(--bodyFont);
 }
 
 // ============================================================
