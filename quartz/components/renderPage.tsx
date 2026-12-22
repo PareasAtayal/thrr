@@ -808,6 +808,17 @@ export function renderPage(
 
             document.addEventListener("click", function (e) {
               var target = e.target;
+              if (mq.matches && target && target.closest) {
+                var tocLink = target.closest(".explorer-content > .toc a");
+                if (tocLink) {
+                  var explorer = tocLink.closest(".explorer");
+                  if (explorer && !explorer.classList.contains("collapsed")) {
+                    var toggleBtn = explorer.querySelector("button.mobile-explorer");
+                    if (toggleBtn) toggleBtn.click();
+                  }
+                  return;
+                }
+              }
               if (!target || target.tagName !== "IMG") return;
               if (!target.closest("article")) return;
               if (target.closest("a")) return;

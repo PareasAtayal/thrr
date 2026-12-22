@@ -275,6 +275,23 @@
 }
 
 // foldbox 內文覆蓋：比照正文（靠左對齊、正常段落間距與行高）
+// 標題列：標題靠左、展開／收合指示放右側
+.callout[data-callout="foldbox"] > .callout-title {
+  justify-content: flex-start;
+  text-align: left;
+
+  & > .callout-title-inner {
+    order: 1;
+    flex: 1 1 auto;
+    text-align: left;
+  }
+
+  &::before {
+    order: 2;
+    margin-left: auto;
+  }
+}
+
 .callout[data-callout="foldbox"] > .callout-content {
   padding: 0.75rem 1rem;
   font-size: 1rem;
