@@ -57,11 +57,6 @@
     }
   }
 
-  // 電腦版隱藏頁底註腳區（改由右側旁註顯示）
-  body.has-sidenotes-page section[data-footnotes] {
-    display: none;
-  }
-
   .sidenote {
     position: absolute;
     left: 0;
@@ -128,41 +123,41 @@
   }
 }
 
-// 平板與手機（width <= 1200px）：維持頁底註腳，並把隱藏的英文 Footnotes 改為可見的中文標題「註釋」
-@media (width <= 1200px) {
-  section[data-footnotes] {
-    margin-top: 2rem;
-    padding-top: 0.75rem;
-    border-top: 1px solid var(--lightgray);
+// 所有裝置：保留頁底註腳區，並把隱藏的英文 Footnotes 改為可見的中文標題「註釋」
+section[data-footnotes] {
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--lightgray);
 
-    & > h2#footnote-label {
-      position: static;
-      width: auto;
-      height: auto;
-      margin: 0 0 0.75rem;
-      padding: 0;
-      overflow: visible;
-      clip: auto;
-      clip-path: none;
-      white-space: normal;
-      font-size: 0;
-      line-height: normal;
+  & > h2#footnote-label {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0 0 0.75rem;
+    padding: 0;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    font-size: 0;
+    line-height: normal;
+    color: var(--dark);
+
+    &::before {
+      content: "註釋";
+      font-size: 1.15rem;
+      font-weight: $boldWeight;
       color: var(--dark);
+    }
 
-      &::before {
-        content: "註釋";
-        font-size: 1.15rem;
-        font-weight: $boldWeight;
-        color: var(--dark);
-      }
-
-      & > a[role="anchor"] {
-        display: none;
-      }
+    & > a[role="anchor"] {
+      display: none;
     }
   }
+}
 
-  // 內文標號打開面板時的淡淡底色標示
+// 平板與手機（width <= 1200px）：內文標號打開面板時的淡淡底色標示
+@media (width <= 1200px) {
   sup a[data-footnote-ref].is-sidenote-active {
     background-color: var(--highlight);
     border-radius: 2px;
