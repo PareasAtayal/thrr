@@ -591,6 +591,36 @@ function convertFootnotePopoversToPlainText(root: Root): void {
   apply(root)
 }
 
+// 長句 <ruby>（含標點或底文超過 10 字）加上 class="ruby-long"，讓它在 box 或正文內可正常換行，不影響短詞注音
+const LONG_RUBY_PUNCT_RE = /[，。！？；：、,.!?;:]/
+
+function markLongRuby(root: Root): void {
+  const walk = (node: Element | Root): void => {
+    if (!("children" in node)) return
+    for (const child of node.children) {
+      if (child.type !== "element") continue
+      if (child.tagName === "ruby") {
+        let baseText = ""
+        for (const part of child.children) {
+          if (part.type === "element" && (part.tagName === "rt" || part.tagName === "rp")) continue
+          baseText += hastPlainText(part)
+        }
+        const trimmed = baseText.trim()
+        if (trimmed.length > 10 || LONG_RUBY_PUNCT_RE.test(trimmed)) {
+          const props = child.properties ?? {}
+          const classes = ([] as unknown[]).concat(props.className ?? []).map(String)
+          if (!classes.includes("ruby-long")) {
+            props.className = [...classes, "ruby-long"]
+            child.properties = props
+          }
+        }
+      }
+      walk(child)
+    }
+  }
+  walk(root)
+}
+
 export const WikiTemplates: QuartzTransformerPlugin = () => {
   return {
     name: "WikiTemplates",
@@ -599,6 +629,7 @@ export const WikiTemplates: QuartzTransformerPlugin = () => {
         () => (tree: Root) => {
           replaceTemplatesInNode(tree)
           convertFootnotePopoversToPlainText(tree)
+          markLongRuby(tree)
         },
       ]
     },

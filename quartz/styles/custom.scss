@@ -1133,3 +1133,23 @@ a[data-footnote-preview] {
 h1.article-title {
   font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "AR PL UMing TW", serif;
 }
+
+// ============================================================
+// 長句 <ruby> 允許在資訊框或正文內自動換行（不影響短詞注音）
+// ============================================================
+ruby.ruby-long {
+  display: inline-flex;
+  flex-direction: column-reverse;
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+
+  & > rt {
+    display: block;
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
