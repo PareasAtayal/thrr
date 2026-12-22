@@ -4,6 +4,7 @@ import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
 import { componentRegistry } from "./quartz/components/registry"
 import Waline from "./quartz/components/Waline"
 import WalineCount from "./quartz/components/WalineCount"
+import Sidenotes from "./quartz/components/Sidenotes"
 
 // 左側選單的排序規則與點擊行為
 ExternalPlugin.Explorer({
@@ -80,8 +81,17 @@ componentRegistry.register("waline-count", WalineCount, "local", {
     defaultPosition: "right",
     defaultPriority: 1,
 })
+componentRegistry.register("sidenotes", Sidenotes, "local", {
+    name: "sidenotes",
+    displayName: "Sidenotes",
+    description: "Aligned margin sidenotes for footnotes on desktop",
+    version: "1.0.0",
+    defaultPosition: "right",
+    defaultPriority: 2,
+})
 const walineInstance = componentRegistry.instantiate(Waline)
 const walineCountInstance = componentRegistry.instantiate(WalineCount)
+const sidenotesInstance = componentRegistry.instantiate(Sidenotes)
 const baseLayout = await loadQuartzLayout()
 const contentAfterBody = [
     ...(baseLayout.byPageType.content?.afterBody ?? baseLayout.defaults.afterBody),
@@ -89,6 +99,7 @@ const contentAfterBody = [
 ]
 const contentRight = [
     walineCountInstance,
+    sidenotesInstance,
     ...(baseLayout.byPageType.content?.right ?? baseLayout.defaults.right),
 ]
 // 傳入 layoutOverrides 才會透過 Quartz v5 官方機制原地更新 activeLayout

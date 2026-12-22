@@ -731,6 +731,12 @@ export function renderPage(
               }
             }
             document.addEventListener("nav", syncMobileToc);
+            document.addEventListener("nav", function () {
+              // SPA 換頁時若沒有指定 #錨點，立即捲回頂端（避免沿用上一頁的捲動位置）
+              if (!window.location.hash) {
+                window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+              }
+            });
             mq.addEventListener("change", syncMobileToc);
             if (document.readyState === "loading") {
               document.addEventListener("DOMContentLoaded", syncMobileToc);

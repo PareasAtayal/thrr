@@ -1,0 +1,303 @@
+@use "../../styles/variables.scss" as *;
+
+// ============================================================
+// 旁註（Sidenotes）：電腦版（width > 1200px）顯示於右側欄並對齊內文標號
+// 平板與手機（width <= 1200px）隱藏旁註，保留頁底註腳並顯示中文標題「註釋」
+// ============================================================
+
+.sidenotes-layer {
+  display: none;
+}
+
+@keyframes sidenote-flash {
+  0% {
+    background-color: rgba(255, 213, 79, 0.45);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@media (width > 1200px) {
+  // 僅一般條目頁讓右側欄跟著內文一起捲動，旁註才能精準對齊
+  body.has-sidenotes-page aside.right.sidebar {
+    position: static;
+    height: auto;
+    max-height: none;
+    overflow: visible;
+    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    // 左側預留緩衝，不與 Waline 段落留言按鈕（.wl-para-btn）重疊或遮擋
+    padding-left: 2.25rem;
+    // 與左側欄／內文上方起始高度對齊（沿用 Quartz 的 $topSpacing）
+    padding-top: $topSpacing;
+
+    // 留言數量框改為固定於右下角（不貼底），避免頂部遮擋或卡在頁首上方
+    & > .waline-count-box {
+      position: fixed;
+      right: 1.5rem;
+      bottom: 1.5rem;
+      z-index: 30;
+      width: auto;
+      margin: 0;
+      padding: 0.55rem 0.9rem;
+      background-color: var(--light);
+      border: 1px solid var(--lightgray);
+      border-radius: 999px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+    }
+
+    & > .sidenotes-layer {
+      position: relative;
+      z-index: 5;
+      display: block;
+      flex: 1 1 auto;
+      width: 100%;
+    }
+  }
+
+  // 電腦版隱藏頁底註腳區（改由右側旁註顯示）
+  body.has-sidenotes-page section[data-footnotes] {
+    display: none;
+  }
+
+  .sidenote {
+    position: absolute;
+    left: 0;
+    right: 0;
+    margin: 0;
+    padding: 0.25rem 0.45rem;
+    border-radius: 3px;
+    font-family: var(--bodyFont);
+    font-size: 0.85em;
+    line-height: 1.5;
+    color: var(--gray);
+    word-break: break-word;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    & > .sidenote-num {
+      font-weight: $semiBoldWeight;
+      color: var(--secondary);
+      margin-right: 0.35rem;
+    }
+
+    & > .sidenote-body {
+      display: inline;
+
+      & p {
+        display: inline;
+        margin: 0;
+      }
+
+      & a {
+        color: var(--secondary);
+      }
+    }
+
+    &.is-active {
+      background-color: var(--highlight);
+      color: var(--dark);
+    }
+
+    &.is-flash {
+      animation: sidenote-flash 1.1s ease-out;
+    }
+  }
+
+  sup a[data-footnote-ref].is-sidenote-active {
+    background-color: var(--highlight);
+    border-radius: 2px;
+  }
+
+  html[saved-theme="dark"] {
+    body.has-sidenotes-page aside.right.sidebar > .waline-count-box {
+      background-color: #161618;
+      border-color: #393639;
+      box-shadow: 0 1px 0 #393639, 0 6px 14px -8px rgba(0, 0, 0, 0.55);
+    }
+
+    .sidenote {
+      color: #a8a8ad;
+
+      &.is-active {
+        background-color: rgba(255, 255, 255, 0.08);
+        color: #ebebec;
+      }
+    }
+  }
+}
+
+// 平板與手機（width <= 1200px）：維持頁底註腳，並把隱藏的英文 Footnotes 改為可見的中文標題「註釋」
+@media (width <= 1200px) {
+  section[data-footnotes] {
+    margin-top: 2rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--lightgray);
+
+    & > h2#footnote-label {
+      position: static;
+      width: auto;
+      height: auto;
+      margin: 0 0 0.75rem;
+      padding: 0;
+      overflow: visible;
+      clip: auto;
+      clip-path: none;
+      white-space: normal;
+      font-size: 0;
+      line-height: normal;
+      color: var(--dark);
+
+      &::before {
+        content: "註釋";
+        font-size: 1.15rem;
+        font-weight: $boldWeight;
+        color: var(--dark);
+      }
+
+      & > a[role="anchor"] {
+        display: none;
+      }
+    }
+  }
+
+  // 內文標號打開面板時的淡淡底色標示
+  sup a[data-footnote-ref].is-sidenote-active {
+    background-color: var(--highlight);
+    border-radius: 2px;
+  }
+}
+
+// 平板與手機版：底部滑出註腳面板（bottom sheet）
+.fn-sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background-color: rgba(0, 0, 0, 0);
+  transition: background-color 0.22s ease;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &.is-open {
+    background-color: rgba(0, 0, 0, 0.35);
+
+    & > .fn-sheet {
+      transform: translateY(0);
+    }
+  }
+}
+
+.fn-sheet {
+  width: 100%;
+  max-width: 42rem;
+  max-height: 50dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--light);
+  color: var(--dark);
+  border: 1px solid var(--lightgray);
+  border-bottom: none;
+  border-radius: 12px 12px 0 0;
+  box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.16);
+  transform: translateY(100%);
+  transition: transform 0.22s ease;
+  font-family: var(--bodyFont);
+}
+
+.fn-sheet-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.25rem 0.25rem 0.25rem 1rem;
+  border-bottom: 1px solid var(--lightgray);
+}
+
+.fn-sheet-title {
+  font-size: 0.95rem;
+  font-weight: $boldWeight;
+  color: var(--dark);
+}
+
+.fn-sheet-close {
+  width: 44px;
+  height: 44px;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--gray);
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+
+  &:hover,
+  &:focus-visible {
+    color: var(--dark);
+  }
+}
+
+.fn-sheet-body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0.85rem 1rem 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--dark);
+  word-break: break-word;
+
+  & p {
+    margin: 0 0 0.5rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+
+  & a {
+    color: var(--secondary);
+  }
+}
+
+html[saved-theme="dark"] {
+  .fn-sheet-backdrop.is-open {
+    background-color: rgba(0, 0, 0, 0.55);
+  }
+
+  .fn-sheet {
+    background-color: #1e1e22;
+    color: #ebebec;
+    border-color: #393639;
+    box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.55);
+  }
+
+  .fn-sheet-header {
+    border-bottom-color: #393639;
+  }
+
+  .fn-sheet-title,
+  .fn-sheet-body {
+    color: #ebebec;
+  }
+
+  .fn-sheet-close {
+    color: #a8a8ad;
+
+    &:hover,
+    &:focus-visible {
+      color: #ebebec;
+    }
+  }
+}
