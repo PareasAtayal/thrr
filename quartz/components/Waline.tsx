@@ -105,16 +105,23 @@ const walineScript = `
     function tryFill() {
       var editor = document.querySelector("#waline textarea.wl-editor");
       if (!editor) {
-        if (tries++ < 25) setTimeout(tryFill, 100);
+        if (tries++ < 40) setTimeout(tryFill, 100);
         return;
       }
       var cur = editor.value || "";
       editor.value = cur.length > 0 ? cur + (cur.endsWith("\\n") ? "" : "\\n") + snippet : snippet;
       editor.dispatchEvent(new Event("input", { bubbles: true }));
-      editor.focus();
+      try {
+        editor.focus({ preventScroll: true });
+      } catch (_) {
+        editor.focus();
+      }
       var end = editor.value.length;
       if (typeof editor.setSelectionRange === "function") {
         editor.setSelectionRange(end, end);
+      }
+      if (commentsAnchor) {
+        commentsAnchor.scrollIntoView({ behavior: "smooth", block: "start" });
       }
     }
     tryFill();
@@ -192,7 +199,6 @@ const walineScript = `
       btn.type = "button";
       btn.className = "wl-inline-btn wl-heading-btn";
       btn.setAttribute("aria-label", "針對這一節留言");
-      btn.title = "針對這一節留言";
       btn.innerHTML = BUBBLE_SVG;
       (function (heading, id) {
         btn.addEventListener("click", function (e) {

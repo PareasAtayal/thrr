@@ -155,6 +155,7 @@ footer[data-quartz-plugin="footer"] {
   color: var(--gray);
   cursor: pointer;
   vertical-align: middle;
+  touch-action: manipulation;
   transition: opacity 0.15s ease, color 0.15s ease;
 
   &:hover,
