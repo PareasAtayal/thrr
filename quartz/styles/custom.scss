@@ -611,13 +611,30 @@ button.readermode {
   content: "顯示";
 }
 
-// 手機版：目錄（.toc）移入探索漢堡選單內時，確保顯示於探索清單上方並與其區隔
+// 手機版：目錄（.toc）移入探索漢堡選單內時，讓整個 .explorer-content 可捲動到底部
 @media #{$mobile} {
-  .explorer-content > .toc {
-    display: block;
-    margin-bottom: 0.75rem;
-    padding-bottom: 0.75rem;
-    border-bottom: 1px solid var(--lightgray);
+  .explorer-content {
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4rem;
+
+    & > .explorer-ul {
+      height: auto;
+      max-height: none;
+      overflow: visible;
+    }
+
+    & > .toc {
+      display: block;
+      margin-bottom: 0.75rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 1px solid var(--lightgray);
+
+      & > .toc-content {
+        max-height: none;
+        overflow: visible;
+      }
+    }
   }
 }
 
