@@ -275,20 +275,24 @@
 }
 
 // foldbox 內文覆蓋：比照正文（靠左對齊、正常段落間距與行高）
-// 標題列：標題靠左、展開／收合指示放右側
-.callout[data-callout="foldbox"] > .callout-title {
-  justify-content: flex-start;
-  text-align: left;
-
-  & > .callout-title-inner {
-    order: 1;
-    flex: 1 1 auto;
+// 標題列：標題靠左、展開／收合指示放右側（含 .is-collapsible 提升權重，覆蓋共用置中規則）
+.callout[data-callout="foldbox"],
+.callout[data-callout="foldbox"].is-collapsible {
+  & > .callout-title {
+    justify-content: flex-start;
     text-align: left;
-  }
 
-  &::before {
-    order: 2;
-    margin-left: auto;
+    & > .callout-title-inner,
+    & > .callout-title-inner > p {
+      order: 1;
+      flex: 1 1 auto;
+      text-align: left;
+    }
+
+    &::before {
+      order: 2;
+      margin-left: auto;
+    }
   }
 }
 
@@ -1067,4 +1071,65 @@ $libbox-colors-dark: (
     --box-bg: #{$color};
     --box-title-bg: #{$color};
   }
+}
+
+// ============================================================
+// 註解純文字預覽氣泡（取代原生 title，延遲縮短為 0.25 秒）
+// ============================================================
+a[data-footnote-preview] {
+  position: relative;
+
+  &::after {
+    content: attr(data-footnote-preview);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    z-index: 900;
+    width: max-content;
+    max-width: min(22rem, 80vw);
+    padding: 0.4rem 0.6rem;
+    border: 1px solid var(--lightgray);
+    border-radius: 4px;
+    background-color: var(--light);
+    color: var(--dark);
+    font-size: 0.8rem;
+    font-weight: $normalWeight;
+    line-height: 1.45;
+    text-align: left;
+    white-space: normal;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.12s ease 0s, visibility 0s linear 0.12s;
+  }
+
+  &:hover::after,
+  &:focus-visible::after {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.15s ease 0.25s, visibility 0s linear 0.25s;
+  }
+}
+
+// ============================================================
+// 翔豸語字體（SyweziOracle2602）
+// 用法：<span class="sz">淵蝀丹熙</span>
+// ============================================================
+@font-face {
+  font-family: "SyweziOracle2602";
+  src: url("./static/fonts/SyweziOracle2602.woff2") format("woff2");
+  font-display: swap;
+}
+
+.sz {
+  font-family: "SyweziOracle2602", var(--bodyFont);
+}
+
+// ============================================================
+// 內頁主標題（h1.article-title）：使用明體
+// ============================================================
+h1.article-title {
+  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "AR PL UMing TW", serif;
 }

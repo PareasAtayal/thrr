@@ -531,6 +531,66 @@ function replaceTemplatesInNode(node: Element | Root): void {
   node.children = nextChildren
 }
 
+function hastPlainText(node: ElementContent): string {
+  if (node.type === "text") return node.value
+  if (node.type === "element") {
+    const props = node.properties ?? {}
+    if ("dataFootnoteBackref" in props || "data-footnote-backref" in props) return ""
+    if (node.tagName === "br") return " "
+    return node.children.map(hastPlainText).join("")
+  }
+  return ""
+}
+
+// 註解連結（[^1]）停用整頁預覽（data-no-popover="true"），改用純文字 title 提示顯示該則註解內容
+function convertFootnotePopoversToPlainText(root: Root): void {
+  const footnotes = new Map<string, string>()
+
+  const collect = (node: Element | Root): void => {
+    if (!("children" in node)) return
+    for (const child of node.children) {
+      if (child.type !== "element") continue
+      const props = child.properties ?? {}
+      const id =
+        typeof props.id === "string"
+          ? props.id
+          : typeof props.dataFootnoteId === "string"
+            ? props.dataFootnoteId
+            : ""
+      if (child.tagName === "li" && id.startsWith("user-content-fn-")) {
+        const text = hastPlainText(child).replace(/\s+/g, " ").trim()
+        if (text) footnotes.set(id, text)
+      }
+      collect(child)
+    }
+  }
+
+  const apply = (node: Element | Root): void => {
+    if (!("children" in node)) return
+    for (const child of node.children) {
+      if (child.type !== "element") continue
+      if (child.tagName === "a") {
+        const props = child.properties ?? {}
+        const isRef = "dataFootnoteRef" in props || "data-footnote-ref" in props
+        const isBackref = "dataFootnoteBackref" in props || "data-footnote-backref" in props
+        if (isRef || isBackref) {
+          props.dataNoPopover = "true"
+          if (isRef && typeof props.href === "string" && props.href.startsWith("#")) {
+            const targetId = props.href.slice(1)
+            const noteText = footnotes.get(targetId)
+            if (noteText) props.dataFootnotePreview = noteText
+          }
+          child.properties = props
+        }
+      }
+      apply(child)
+    }
+  }
+
+  collect(root)
+  apply(root)
+}
+
 export const WikiTemplates: QuartzTransformerPlugin = () => {
   return {
     name: "WikiTemplates",
@@ -538,6 +598,7 @@ export const WikiTemplates: QuartzTransformerPlugin = () => {
       return [
         () => (tree: Root) => {
           replaceTemplatesInNode(tree)
+          convertFootnotePopoversToPlainText(tree)
         },
       ]
     },

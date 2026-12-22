@@ -852,7 +852,7 @@ export function renderPage(
     .replace(/(此(?:資料夾|標籤)下有 \d+ )條筆記。/g, "$1個頁面。")
     .replace(
       /(<link rel="icon" href="([^"]*)static\/icon\.png"[^>]*\/>)/,
-      '$1<link rel="apple-touch-icon" sizes="180x180" href="$2static/apple-touch-icon.png"/>',
+      '$1<link rel="apple-touch-icon" sizes="180x180" href="$2static/apple-touch-icon.png"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap"/>',
     )
   return "<!DOCTYPE html>\n" + localizedHtml
 }

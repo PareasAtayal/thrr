@@ -15,8 +15,8 @@ configuration:
     fontOrigin: googleFonts
     cdnCaching: true
     typography:
-      header: Schibsted Grotesk
-      body: Source Sans Pro
+      header: Noto Sans TC
+      body: Noto Sans TC
       code: IBM Plex Mono
     colors:
       lightMode:
@@ -224,8 +224,7 @@ plugins:
   - source: "@quartz-community/footer"
     enabled: true
     options:
-      links:
-        GitHub: https://github.com/PareasAtayal/thrr
+      links: {}
     layout:
       position: footer
       priority: 50

@@ -49,6 +49,11 @@ const byTitle = (f1: any, f2: any) => {
 ExternalPlugin.FolderPage({ sort: byTitle })
 ExternalPlugin.TagPage({ sort: byTitle })
 
+// 分享預覽圖（og-image）的閱讀時間文字改成繁體中文
+ExternalPlugin.CustomOgImages({
+    readingTimeText: (minutes) => `閱讀時間約 ${minutes} 分鐘`,
+})
+
 const config = await loadQuartzConfig()
 // 魅河百科自訂轉換外掛：化石時間條 {{fossil: ...}} 與保育狀況 {{LC}} 等
 config.plugins.transformers.push(WikiTemplates())
