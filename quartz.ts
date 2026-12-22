@@ -1,5 +1,6 @@
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import * as ExternalPlugin from "./.quartz/plugins"
+import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
 
 // 左側選單的排序規則
 ExternalPlugin.Explorer({
@@ -49,5 +50,7 @@ ExternalPlugin.FolderPage({ sort: byTitle })
 ExternalPlugin.TagPage({ sort: byTitle })
 
 const config = await loadQuartzConfig()
+// 魅河百科自訂轉換外掛：化石時間條 {{fossil: ...}} 與保育狀況 {{LC}} 等
+config.plugins.transformers.push(WikiTemplates())
 export default config
 export const layout = await loadQuartzLayout()
