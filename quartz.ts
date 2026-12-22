@@ -2,8 +2,9 @@ import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/conf
 import * as ExternalPlugin from "./.quartz/plugins"
 import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
 
-// 左側選單的排序規則
+// 左側選單的排序規則與點擊行為
 ExternalPlugin.Explorer({
+    folderClickBehavior: "collapse", // 點擊資料夾只展開／收合，不跳轉到資料夾頁
     sortFn: (a, b) => {
         // 八大類的排列順序：填「資料夾名稱」，照想要的順序排
         const order = [

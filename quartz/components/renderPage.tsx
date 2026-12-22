@@ -715,7 +715,7 @@ export function renderPage(
               syncMobileToc();
             }
 
-            // Lightweight image lightbox (supports SPA nav, captions, Esc/backdrop/✕ close, native pinch-zoom)
+            // Lightweight image lightbox (click to zoom, captions, Esc/backdrop/✕ close, SPA nav)
             var lbOverlay = null;
             var lbImg = null;
             var lbCaption = null;
@@ -729,10 +729,11 @@ export function renderPage(
               }
               var p = img.closest("p");
               if (p) {
+                var startNode = img.closest(".image-embed") || img;
                 var parts = [];
-                var node = img.nextSibling;
+                var node = startNode.nextSibling;
                 while (node) {
-                  if (node.nodeType === 1 && node.tagName === "IMG") break;
+                  if (node.nodeType === 1 && (node.tagName === "IMG" || (node.classList && node.classList.contains("image-embed")))) break;
                   if (node.nodeType === 1 && node.tagName === "BR") {
                     parts.push(" ");
                   } else if (node.textContent) {
@@ -743,8 +744,7 @@ export function renderPage(
                 var text = parts.join("").replace(/\s+/g, " ").trim();
                 if (text) return text;
               }
-              var alt = (img.getAttribute("alt") || "").trim();
-              return alt;
+              return (img.getAttribute("alt") || "").trim();
             }
 
             function ensureLightbox() {
