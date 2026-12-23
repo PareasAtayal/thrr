@@ -5,6 +5,8 @@ const sidenotesScript = `
 (function () {
   var desktopMq = window.matchMedia("(min-width: 1201px)");
   var activeCleanup = null;
+  var fnToggleBtn = null;
+  var FN_HIDE_KEY = "thrr-hide-footnotes";
   var sheetBackdrop = null;
   var sheetEl = null;
   var sheetTitle = null;
@@ -106,6 +108,98 @@ const sidenotesScript = `
     return frag;
   }
 
+  function isFootnotesHidden() {
+    return document.documentElement.getAttribute("data-hide-footnotes") === "true";
+  }
+
+  function applyFootnotesHidden(hidden) {
+    if (hidden) {
+      document.documentElement.setAttribute("data-hide-footnotes", "true");
+    } else {
+      document.documentElement.removeAttribute("data-hide-footnotes");
+    }
+    try {
+      localStorage.setItem(FN_HIDE_KEY, hidden ? "1" : "0");
+    } catch (_) {}
+    if (fnToggleBtn) {
+      fnToggleBtn.textContent = hidden ? "顯示內文註腳" : "隱藏內文註腳";
+      fnToggleBtn.setAttribute("aria-pressed", hidden ? "true" : "false");
+    }
+  }
+
+  function syncFnToggleButton(hasFootnotes) {
+    if (!hasFootnotes) {
+      if (fnToggleBtn) fnToggleBtn.hidden = true;
+      return;
+    }
+    if (!fnToggleBtn) {
+      fnToggleBtn = document.createElement("button");
+      fnToggleBtn.type = "button";
+      fnToggleBtn.className = "fn-toggle-pill";
+      fnToggleBtn.setAttribute("aria-label", "切換顯示或隱藏內文註腳");
+      fnToggleBtn.addEventListener("click", function () {
+        applyFootnotesHidden(!isFootnotesHidden());
+      });
+      document.body.appendChild(fnToggleBtn);
+    }
+    try {
+      if (localStorage.getItem(FN_HIDE_KEY) === "1") {
+        document.documentElement.setAttribute("data-hide-footnotes", "true");
+      }
+    } catch (_) {}
+    var hidden = isFootnotesHidden();
+    fnToggleBtn.textContent = hidden ? "顯示內文註腳" : "隱藏內文註腳";
+    fnToggleBtn.setAttribute("aria-pressed", hidden ? "true" : "false");
+    fnToggleBtn.hidden = false;
+  }
+
+  function syncTocFootnoteLink(footnotesSection) {
+    var old = document.querySelector(".toc .toc-content > li.toc-footnote-item");
+    if (old) old.remove();
+    var oldAutoToc = document.querySelector(".toc.toc-auto");
+    if (oldAutoToc) oldAutoToc.remove();
+    if (!footnotesSection) return;
+
+    var tocList = document.querySelector(".toc .toc-content");
+    if (!tocList) {
+      // 若該頁原本沒有其他標題、但有註釋，建立精簡版目錄讓「註釋」也算進目錄
+      var explorer = document.querySelector(".explorer");
+      var host = explorer && explorer.parentElement;
+      if (!host) return;
+      var autoToc = document.createElement("div");
+      autoToc.className = "toc toc-auto";
+      autoToc.innerHTML =
+        '<button type="button" class="toc-header" aria-expanded="true"><h3>目錄</h3>' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="fold"><polyline points="6 9 12 15 18 9"></polyline></svg></button>' +
+        '<ul class="toc-content overflow"></ul>';
+      var autoHeader = autoToc.querySelector(".toc-header");
+      var autoContent = autoToc.querySelector(".toc-content");
+      if (autoHeader && autoContent) {
+        autoHeader.addEventListener("click", function () {
+          var collapsed = autoHeader.classList.toggle("collapsed");
+          autoContent.classList.toggle("collapsed", collapsed);
+          autoHeader.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        });
+      }
+      host.insertBefore(autoToc, explorer);
+      tocList = autoToc.querySelector(".toc-content");
+    }
+    if (!tocList) return;
+    var li = document.createElement("li");
+    li.className = "depth-0 toc-footnote-item";
+    var a = document.createElement("a");
+    a.href = "#footnote-label";
+    a.setAttribute("data-for", "footnote-label");
+    a.textContent = "註釋";
+    li.appendChild(a);
+    var endMarker = tocList.querySelector(":scope > li.overflow-end");
+    if (endMarker) {
+      tocList.insertBefore(li, endMarker);
+    } else {
+      tocList.appendChild(li);
+    }
+  }
+
   function mountSidenotes() {
     if (activeCleanup) {
       activeCleanup();
@@ -124,8 +218,39 @@ const sidenotesScript = `
     if (!article || !footnotesSection) {
       layer.innerHTML = "";
       layer.style.minHeight = "";
+      document.body.classList.remove("sidenotes-ready");
+      syncFnToggleButton(false);
+      syncTocFootnoteLink(null);
       return;
     }
+
+    // 將頁底隱藏的英文 "Footnotes" 標題改為真正可見的中文「註釋」，並加上收合／展開按鈕
+    var fnHeading = footnotesSection.querySelector("h2#footnote-label");
+    if (fnHeading) {
+      fnHeading.classList.remove("sr-only");
+      fnHeading.setAttribute("data-heading", "註釋");
+      var anchor = fnHeading.querySelector("a[role='anchor']");
+      var oldToggle = fnHeading.querySelector(".fn-section-toggle");
+      if (oldToggle) oldToggle.remove();
+      fnHeading.textContent = "註釋";
+      var fnToggle = document.createElement("button");
+      fnToggle.type = "button";
+      fnToggle.className = "fn-section-toggle";
+      fnToggle.setAttribute("aria-expanded", footnotesSection.classList.contains("is-collapsed") ? "false" : "true");
+      fnToggle.textContent = footnotesSection.classList.contains("is-collapsed") ? "▸ 展開" : "▾ 收合";
+      fnToggle.addEventListener("click", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var collapsed = footnotesSection.classList.toggle("is-collapsed");
+        fnToggle.setAttribute("aria-expanded", collapsed ? "false" : "true");
+        fnToggle.textContent = collapsed ? "▸ 展開" : "▾ 收合";
+      });
+      fnHeading.appendChild(fnToggle);
+      if (anchor) fnHeading.appendChild(anchor);
+    }
+
+    syncFnToggleButton(true);
+    syncTocFootnoteLink(footnotesSection);
 
     var refs = Array.prototype.slice.call(article.querySelectorAll("sup a[data-footnote-ref]"));
     var pairs = [];
@@ -144,6 +269,8 @@ const sidenotesScript = `
     layer.innerHTML = "";
     for (var i = 0; i < refs.length; i++) {
       var ref = refs[i];
+      // 停用 Quartz 內建的 popover 預覽，避免與旁註／註腳面板重複
+      ref.setAttribute("data-no-popover", "true");
       var href = ref.getAttribute("href") || "";
       if (!href.startsWith("#")) continue;
       var targetId = href.slice(1);
@@ -227,7 +354,7 @@ const sidenotesScript = `
         return a.ref.getBoundingClientRect().top - b.ref.getBoundingClientRect().top;
       });
 
-      var GAP = 12; // 0.75rem
+      var GAP = 6; // 外框後排列更緊密
       var minNextTop = minStart;
       for (var i = 0; i < ordered.length; i++) {
         var item = ordered[i];
@@ -237,6 +364,7 @@ const sidenotesScript = `
         minNextTop = finalTop + item.note.offsetHeight + GAP;
       }
       layer.style.minHeight = minNextTop + "px";
+      document.body.classList.add("sidenotes-ready");
     }
 
     function scheduleLayout() {
@@ -294,7 +422,10 @@ const sidenotesScript = `
       }
       layer.innerHTML = "";
       layer.style.minHeight = "";
+      syncFnToggleButton(false);
+      syncTocFootnoteLink(null);
       document.body.classList.remove("has-sidenotes-page");
+      document.body.classList.remove("sidenotes-ready");
     };
 
     if (typeof window.addCleanup === "function") {

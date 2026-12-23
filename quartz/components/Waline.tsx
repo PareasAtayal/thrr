@@ -56,8 +56,20 @@ const walineScript = `
     return p || "/";
   }
 
+  function isTaglineParagraph(p) {
+    // 排除文章最上方只包著 <sup> 的網站標語（例如「魅河百科，魅惑的尾鰭全書」）
+    var nonEmpty = [];
+    for (var i = 0; i < p.childNodes.length; i++) {
+      var n = p.childNodes[i];
+      if (n.nodeType === 3 && !(n.nodeValue || "").trim()) continue;
+      nonEmpty.push(n);
+    }
+    return nonEmpty.length === 1 && nonEmpty[0].nodeType === 1 && nonEmpty[0].tagName === "SUP";
+  }
+
   function isExcludedEl(el) {
     if (!el || !el.closest) return true;
+    if (el.tagName === "P" && isTaglineParagraph(el)) return true;
     var callout = el.closest(".callout");
     if (callout && callout.getAttribute("data-callout") !== "zaju") return true;
     if (el.closest(".toc")) return true;
@@ -260,11 +272,33 @@ const walineScript = `
     }
   }
 
+  function updateWalineMetaLabels(container, count) {
+    // 將 Waline 清單上方標題改成「N 則留言」，0 則時隱藏該行
+    var countEl = container.querySelector(".wl-count");
+    if (countEl) {
+      var n = Number(count) || 0;
+      var metaRow = countEl.closest(".wl-meta-head") || countEl;
+      if (n > 0) {
+        countEl.textContent = n + " 則留言";
+        metaRow.style.display = "";
+      } else {
+        metaRow.style.display = "none";
+      }
+    }
+    var mailLabel = container.querySelector('label[for="wl-mail"]');
+    if (mailLabel) {
+      mailLabel.textContent = "Email（選填）";
+    }
+  }
+
   function renderCountBox(count) {
     var box = document.querySelector("[data-waline-count-box]");
-    if (!box) return;
     var n = Number(count) || 0;
-    box.textContent = n > 0 ? "💬 留言 " + n + " 則" : "💬 還沒有留言";
+    if (box) {
+      box.textContent = n > 0 ? "💬 留言 " + n + " 則" : "💬 還沒有留言";
+    }
+    var walineEl = document.getElementById("waline");
+    if (walineEl) updateWalineMetaLabels(walineEl, n);
   }
 
   function refreshCommentCount(currentPath) {
@@ -366,6 +400,7 @@ const walineScript = `
           locale: {
             placeholder: "哈呼⋯來吃⋯留言了⋯",
             sofa: "翼龍寂寞傷心地",
+            mail: "Email（選填）",
           },
           dark: 'html[saved-theme="dark"]',
           meta: ["nick", "mail"],
@@ -377,6 +412,7 @@ const walineScript = `
         setTimeout(function () {
           var editor = container.querySelector("textarea.wl-editor");
           if (editor) editor.setAttribute("placeholder", "哈呼⋯來吃⋯留言了⋯");
+          updateWalineMetaLabels(container, 0);
         }, 0);
         observeCommentSubmissions(container, currentPath);
       })

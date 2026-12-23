@@ -3,6 +3,7 @@
 @use "./variables.scss" as *;
 @use "../components/styles/waline.scss";
 @use "../components/styles/sidenotes.scss";
+@use "../components/styles/leftSidebarToggle.scss";
 
 // put your custom CSS here!
 
@@ -662,6 +663,22 @@ button.readermode {
 
       & > .explorer {
         padding-bottom: 4rem;
+
+        // 探索大標不需要收合：隱藏箭頭、維持展開
+        & > button.desktop-explorer {
+          pointer-events: none;
+          cursor: default;
+
+          & > svg.fold {
+            display: none;
+          }
+        }
+
+        &.collapsed > .explorer-content {
+          height: auto !important;
+          margin-top: 0.5rem !important;
+          visibility: visible !important;
+        }
       }
     }
   }
@@ -742,6 +759,17 @@ button.readermode {
       max-height: none;
       overflow: visible;
       margin-bottom: 2rem;
+
+      &::before {
+        content: "探索";
+        display: block;
+        margin: 0.25rem 0 0.5rem;
+        font-family: var(--headerFont);
+        font-size: 1rem;
+        font-weight: $boldWeight;
+        line-height: 1.4;
+        color: var(--dark);
+      }
     }
 
     & .tree-item-self,
@@ -770,11 +798,19 @@ button.readermode {
         font-size: 1.05rem;
         line-height: 1.5;
 
+        &.collapsed {
+          display: none;
+        }
+
         & a,
         & a.in-view {
           font-size: 1.05rem;
           line-height: 1.5;
         }
+      }
+
+      & > .toc-header.collapsed > svg.fold {
+        transform: rotateZ(-90deg);
       }
     }
   }

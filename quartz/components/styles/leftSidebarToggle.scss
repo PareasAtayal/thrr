@@ -1,0 +1,122 @@
+@use "../../styles/variables.scss" as *;
+
+// ============================================================
+// 平板與電腦版左側欄收合（width > 800px）
+// 收起後留下約 3rem 寬的窄直欄：展開側欄、搜尋、深色模式切換
+// 手機版（width <= 800px）維持原本漢堡選單不受影響
+// ============================================================
+
+.left-collapse-btn,
+.left-rail {
+  display: none;
+}
+
+@media (width > 800px) {
+  aside.left.sidebar > .flex-component .left-collapse-btn,
+  aside.left.sidebar > .left-collapse-btn {
+    position: static;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 1px solid var(--lightgray);
+    border-radius: 4px;
+    background: transparent;
+    color: var(--gray);
+    cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--dark);
+      background-color: var(--highlight);
+    }
+  }
+
+  // 收合狀態：左欄縮為 3rem 窄直欄，只顯示三個 44×44 圖示按鈕
+  html[data-left-collapsed="true"] {
+    @media #{$tablet} {
+      .page > #quartz-body {
+        grid-template-columns: 3rem minmax(0, 1fr) !important;
+      }
+    }
+
+    @media #{$desktop} {
+      .page > #quartz-body {
+        grid-template-columns: 3rem minmax(0, 1fr) #{$sidePanelWidth} !important;
+      }
+    }
+
+    aside.left.sidebar {
+      width: 3rem !important;
+      min-width: 3rem !important;
+      max-width: 3rem !important;
+      padding: 0.5rem 0 !important;
+      align-items: center;
+      border-right: 1px solid var(--lightgray);
+
+      & > :not(.left-rail):not(.flex-component) {
+        display: none !important;
+      }
+
+      // 保留 .flex-component 以確保 .search-container 彈窗可正常顯示，只隱藏原本的按鈕列
+      & > .flex-component {
+        height: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+
+        & .search-button,
+        & button.darkmode,
+        & button.readermode,
+        & .left-collapse-slot {
+          display: none !important;
+        }
+      }
+
+      & > .left-rail {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.25rem;
+        width: 100%;
+      }
+    }
+
+    .left-rail-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      padding: 0;
+      border: none;
+      border-radius: 4px;
+      background: transparent;
+      color: var(--gray);
+      cursor: pointer;
+      transition: color 0.15s ease, background-color 0.15s ease;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--dark);
+        background-color: var(--highlight);
+      }
+    }
+  }
+
+  html[saved-theme="dark"][data-left-collapsed="true"] aside.left.sidebar {
+    border-right-color: #393639;
+  }
+}
+
+@media print {
+  .left-collapse-btn,
+  .left-rail {
+    display: none !important;
+  }
+}

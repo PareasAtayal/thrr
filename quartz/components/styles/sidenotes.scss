@@ -62,14 +62,16 @@
     left: 0;
     right: 0;
     margin: 0;
-    padding: 0.25rem 0.45rem;
+    padding: 0.25rem 0.5rem;
+    border: 1px solid var(--lightgray);
     border-radius: 3px;
+    background-color: var(--light);
     font-family: var(--bodyFont);
     font-size: 0.85em;
-    line-height: 1.5;
+    line-height: 1.45;
     color: var(--gray);
     word-break: break-word;
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
 
     & > .sidenote-num {
       font-weight: $semiBoldWeight;
@@ -114,45 +116,147 @@
 
     .sidenote {
       color: #a8a8ad;
+      border-color: #393639;
+      background-color: #161618;
 
       &.is-active {
         background-color: rgba(255, 255, 255, 0.08);
+        border-color: #55555a;
         color: #ebebec;
       }
     }
   }
 }
 
-// 所有裝置：保留頁底註腳區，並把隱藏的英文 Footnotes 改為可見的中文標題「註釋」
+// 所有裝置：保留頁底註腳區，標題已由程式改為中文「註釋」
+// 電腦版旁註成功建立後（body.sidenotes-ready）才隱藏頁底註腳區；列印時一律顯示頁底註腳、隱藏旁註
 section[data-footnotes] {
   margin-top: 2rem;
   padding-top: 0.75rem;
   border-top: 1px solid var(--lightgray);
 
   & > h2#footnote-label {
-    position: static;
-    width: auto;
-    height: auto;
-    margin: 0 0 0.75rem;
-    padding: 0;
-    overflow: visible;
-    clip: auto;
-    clip-path: none;
-    white-space: normal;
-    font-size: 0;
-    line-height: normal;
-    color: var(--dark);
-
-    &::before {
-      content: "註釋";
-      font-size: 1.15rem;
-      font-weight: $boldWeight;
-      color: var(--dark);
-    }
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    margin: 0 0 0.75rem !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    white-space: normal !important;
+    font-size: 1.15rem !important;
+    font-weight: $boldWeight !important;
+    line-height: 1.4 !important;
+    color: var(--dark) !important;
 
     & > a[role="anchor"] {
       display: none;
     }
+
+    & > .fn-section-toggle {
+      display: inline-flex;
+      align-items: center;
+      margin-left: 0.6rem;
+      padding: 0.15rem 0.45rem;
+      border: 1px solid var(--lightgray);
+      border-radius: 3px;
+      background: transparent;
+      color: var(--gray);
+      font-family: var(--bodyFont);
+      font-size: 0.78rem;
+      font-weight: $normalWeight;
+      line-height: 1.2;
+      vertical-align: middle;
+      cursor: pointer;
+      touch-action: manipulation;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--dark);
+        border-color: var(--gray);
+      }
+
+      @media #{$mobile} {
+        min-height: 36px;
+        padding: 0.25rem 0.6rem;
+      }
+    }
+  }
+
+  &.is-collapsed > ol {
+    display: none;
+  }
+}
+
+// 右下角「隱藏／顯示註腳」膠囊按鈕
+.fn-toggle-pill {
+  position: fixed;
+  right: 1.5rem;
+  bottom: 4.25rem;
+  z-index: 30;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid var(--lightgray);
+  border-radius: 999px;
+  background-color: var(--light);
+  color: var(--dark);
+  font-family: var(--bodyFont);
+  font-size: 0.82rem;
+  line-height: 1.2;
+  cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    border-color: var(--secondary);
+    color: var(--secondary);
+  }
+
+  @media (width <= 1200px) {
+    right: 0.85rem;
+    bottom: 0.85rem;
+    min-height: 44px;
+    padding: 0.5rem 0.95rem;
+  }
+}
+
+html[saved-theme="dark"] .fn-toggle-pill {
+  border-color: #393639;
+  background-color: #1e1e22;
+  color: #ebebec;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+
+// 隱藏內文註腳模式：只隱藏文內的標號（不影響右側旁註），並保留垂直位置讓旁註繼續對齊
+html[data-hide-footnotes="true"] {
+  article sup.footnote-ref {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    font-size: 0;
+    line-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media print {
+  .sidenotes-layer,
+  aside.right.sidebar .sidenotes-layer,
+  .fn-toggle-pill {
+    display: none !important;
+  }
+
+  section[data-footnotes] {
+    display: block !important;
   }
 }
 

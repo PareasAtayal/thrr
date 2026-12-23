@@ -193,7 +193,7 @@ footer[data-quartz-plugin="footer"] {
   }
 }
 
-// C2：段落留言按鈕（常駐淡色、hover 加深，抬高層級確保可點擊不被遮擋）
+// C2：段落留言按鈕（平常完全隱藏，滑鼠移到該段落上時才出現）
 .wl-has-para-btn {
   position: relative;
 }
@@ -205,11 +205,25 @@ footer[data-quartz-plugin="footer"] {
   z-index: 20;
   width: 24px;
   height: 24px;
-  opacity: 0.3;
-  pointer-events: auto;
+  opacity: 0;
+  pointer-events: none;
 
+  // 透明橋樑，讓滑鼠從段落往右移到按鈕時不中斷 hover
+  &::before {
+    content: "";
+    position: absolute;
+    inset: -6px -4px -6px -24px;
+  }
+
+  .wl-has-para-btn:hover > &,
+  .wl-has-para-btn:focus-within > &,
   &:hover,
   &:focus-visible {
+    opacity: 0.75;
+    pointer-events: auto;
+  }
+
+  &:hover {
     opacity: 1;
   }
 
@@ -222,10 +236,18 @@ footer[data-quartz-plugin="footer"] {
     width: 24px;
     height: 24px;
     margin: 0.1rem 0 0;
-    opacity: 0.3;
+    opacity: 0;
+    pointer-events: none;
 
+    .wl-has-para-btn:hover > &,
+    .wl-has-para-btn:focus-within > &,
     &:hover,
     &:focus-visible {
+      opacity: 0.75;
+      pointer-events: auto;
+    }
+
+    &:hover {
       opacity: 1;
     }
   }
@@ -235,7 +257,7 @@ footer[data-quartz-plugin="footer"] {
 .wl-return-btn {
   position: fixed;
   right: 1.5rem;
-  bottom: 4.5rem;
+  bottom: 7rem;
   z-index: 850;
   padding: 0.5rem 0.85rem;
   border: 1px solid var(--lightgray);

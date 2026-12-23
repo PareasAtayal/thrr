@@ -82,6 +82,8 @@ plugins:
   - source: "@quartz-community/table-of-contents"
     enabled: true
     order: 50
+    options:
+      minEntries: 0
     layout:
       position: left
       priority: 40

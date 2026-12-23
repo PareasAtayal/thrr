@@ -1,10 +1,12 @@
 import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/config-loader"
 import * as ExternalPlugin from "./.quartz/plugins"
 import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
+import { BetterDescription } from "./quartz/plugins/transformers/betterDescription"
 import { componentRegistry } from "./quartz/components/registry"
 import Waline from "./quartz/components/Waline"
 import WalineCount from "./quartz/components/WalineCount"
 import Sidenotes from "./quartz/components/Sidenotes"
+import LeftSidebarToggle from "./quartz/components/LeftSidebarToggle"
 
 // 左側選單的排序規則與點擊行為
 ExternalPlugin.Explorer({
@@ -60,8 +62,9 @@ ExternalPlugin.CustomOgImages({
 })
 
 const config = await loadQuartzConfig()
-// 魅河百科自訂轉換外掛：化石時間條 {{fossil: ...}} 與保育狀況 {{LC}} 等
+// 魅河百科自訂轉換外掛：化石時間條 {{fossil: ...}}、保育狀況 {{LC}}、以及分享預覽摘要清理
 config.plugins.transformers.push(WikiTemplates())
+config.plugins.transformers.push(BetterDescription())
 export default config
 
 // 註冊並掛載 Waline 留言區到 afterBody（排在 note-properties priority 5 後面）
@@ -89,10 +92,20 @@ componentRegistry.register("sidenotes", Sidenotes, "local", {
     defaultPosition: "right",
     defaultPriority: 2,
 })
+componentRegistry.register("left-sidebar-toggle", LeftSidebarToggle, "local", {
+    name: "left-sidebar-toggle",
+    displayName: "LeftSidebarToggle",
+    description: "Collapsible left sidebar for tablet and desktop",
+    version: "1.0.0",
+    defaultPosition: "left",
+    defaultPriority: 0,
+})
 const walineInstance = componentRegistry.instantiate(Waline)
 const walineCountInstance = componentRegistry.instantiate(WalineCount)
 const sidenotesInstance = componentRegistry.instantiate(Sidenotes)
+const leftToggleInstance = componentRegistry.instantiate(LeftSidebarToggle)
 const baseLayout = await loadQuartzLayout()
+const defaultLeft = [leftToggleInstance, ...baseLayout.defaults.left]
 const contentAfterBody = [
     ...(baseLayout.byPageType.content?.afterBody ?? baseLayout.defaults.afterBody),
     walineInstance,
@@ -104,6 +117,9 @@ const contentRight = [
 ]
 // 傳入 layoutOverrides 才會透過 Quartz v5 官方機制原地更新 activeLayout
 export const layout = await loadQuartzLayout({
+    defaults: {
+        left: defaultLeft,
+    },
     byPageType: {
         content: {
             afterBody: contentAfterBody,
