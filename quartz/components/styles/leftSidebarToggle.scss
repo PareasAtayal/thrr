@@ -13,9 +13,9 @@
   display: none;
 }
 
-// 右側註解欄收合／展開按鈕（僅在有註腳且處於右側欄顯示寬度時出現）
+// 右側註解欄收合／展開按鈕（所有一般條目頁在右側欄顯示寬度時皆可收合／展開）
 @mixin right-sidebar-collapse-rules {
-  body.has-sidenotes-content aside.right.sidebar > .right-collapse-btn {
+  body.has-sidenotes-page aside.right.sidebar > .right-collapse-btn {
     position: fixed;
     top: 1rem;
     right: 1rem;
@@ -42,15 +42,15 @@
   }
 
   html[data-right-collapsed="true"] {
-    body.has-sidenotes-content .page > #quartz-body {
+    body.has-sidenotes-page .page > #quartz-body {
       grid-template-columns: #{$sidePanelWidth} minmax(0, 1fr) 0 !important;
     }
 
-    &[data-left-collapsed="true"] body.has-sidenotes-content .page > #quartz-body {
+    &[data-left-collapsed="true"] body.has-sidenotes-page .page > #quartz-body {
       grid-template-columns: 3rem minmax(0, 1fr) 0 !important;
     }
 
-    body.has-sidenotes-content aside.right.sidebar {
+    body.has-sidenotes-page aside.right.sidebar {
       width: 0;
       padding: 0;
       overflow: hidden;
@@ -61,13 +61,13 @@
       }
     }
 
-    body.has-sidenotes-content main.center,
-    body.has-sidenotes-content footer {
+    body.has-sidenotes-page main.center,
+    body.has-sidenotes-page footer {
       box-sizing: border-box;
       padding-right: 3.5rem;
     }
 
-    body.has-sidenotes-content > .right-expand-btn {
+    body.has-sidenotes-page > .right-expand-btn {
       position: fixed;
       top: 1rem;
       right: 1rem;
@@ -101,7 +101,7 @@
 
 // 左欄收合且寬度 961–1200px 時，同樣套用右欄收合／展開控制
 @media (960px < width <= 1200px) {
-  html[data-left-collapsed="true"] body.has-sidenotes-content aside.right.sidebar > .right-collapse-btn {
+  html[data-left-collapsed="true"] body.has-sidenotes-page aside.right.sidebar > .right-collapse-btn {
     position: fixed;
     top: 1rem;
     right: 1rem;
@@ -121,11 +121,11 @@
   }
 
   html[data-left-collapsed="true"][data-right-collapsed="true"] {
-    body.has-sidenotes-content .page > #quartz-body {
+    body.has-sidenotes-page .page > #quartz-body {
       grid-template-columns: 3rem minmax(0, 1fr) 0 !important;
     }
 
-    body.has-sidenotes-content aside.right.sidebar {
+    body.has-sidenotes-page aside.right.sidebar {
       width: 0;
       padding: 0;
       overflow: hidden;
@@ -136,13 +136,13 @@
       }
     }
 
-    body.has-sidenotes-content main.center,
-    body.has-sidenotes-content footer {
+    body.has-sidenotes-page main.center,
+    body.has-sidenotes-page footer {
       box-sizing: border-box;
       padding-right: 3.5rem;
     }
 
-    body.has-sidenotes-content > .right-expand-btn {
+    body.has-sidenotes-page > .right-expand-btn {
       position: fixed;
       top: 1rem;
       right: 1rem;
