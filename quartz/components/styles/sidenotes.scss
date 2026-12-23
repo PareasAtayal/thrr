@@ -38,7 +38,7 @@ article sup.footnote-ref {
   }
 }
 
-@media (width > 1200px) {
+@mixin sidenotes-desktop-panel {
   // 沒有註腳的一般條目頁維持 Quartz 原本三欄寬度（避免與有註腳頁面錯位或內容貼邊），僅保留空白右欄
   body.has-sidenotes-page:not(.has-sidenotes-content) aside.right.sidebar > .sidenotes-layer {
     display: none;
@@ -50,13 +50,15 @@ article sup.footnote-ref {
     top: 0;
     height: 100dvh;
     max-height: 100dvh;
+    width: auto;
     overflow-y: auto;
     align-self: start;
     display: flex;
     flex-direction: column;
+    flex-wrap: nowrap;
     box-sizing: border-box;
-    // 左側預留緩衝，不與 Waline 段落留言按鈕（.wl-para-btn）重疊；底部留空間給浮動膠囊
-    padding: 2rem 0.5rem 7.5rem 2.25rem;
+    // 左側預留緩衝，不與 Waline 段落留言按鈕（.wl-para-btn）重疊；上方留給浮動收合鈕、底部留給浮動膠囊
+    padding: 3.75rem 0.5rem 7.5rem 2.25rem;
 
     // 留言數量框改為固定於右下角（不貼底），避免頂部遮擋或卡在頁首上方
     & > .waline-count-box {
@@ -80,6 +82,8 @@ article sup.footnote-ref {
       flex-direction: column;
       gap: 0.45rem;
       width: 100%;
+      flex: 0 0 auto;
+      max-height: none;
     }
   }
 
@@ -139,24 +143,37 @@ article sup.footnote-ref {
     border-radius: 2px;
   }
 
-  html[saved-theme="dark"] {
-    body.has-sidenotes-page aside.right.sidebar > .waline-count-box {
-      background-color: #161618;
-      border-color: #393639;
-      box-shadow: 0 1px 0 #393639, 0 6px 14px -8px rgba(0, 0, 0, 0.55);
-    }
+  @at-root {
+    html[saved-theme="dark"] {
+      body.has-sidenotes-page aside.right.sidebar > .waline-count-box {
+        background-color: #161618;
+        border-color: #393639;
+        box-shadow: 0 1px 0 #393639, 0 6px 14px -8px rgba(0, 0, 0, 0.55);
+      }
 
-    .sidenote {
-      color: #d6d6da;
-      border-color: #393639;
-      background-color: #161618;
+      .sidenote {
+        color: #d6d6da;
+        border-color: #393639;
+        background-color: #161618;
 
-      &.is-active {
-        background-color: rgba(255, 255, 255, 0.08);
-        border-color: #55555a;
-        color: #ebebec;
+        &.is-active {
+          background-color: rgba(255, 255, 255, 0.08);
+          border-color: #55555a;
+          color: #ebebec;
+        }
       }
     }
+  }
+}
+
+@media (width > 1200px) {
+  @include sidenotes-desktop-panel;
+}
+
+// 左欄收合時釋出空間：961–1200px 也維持右側註解欄
+@media (960px < width <= 1200px) {
+  html[data-left-collapsed="true"] {
+    @include sidenotes-desktop-panel;
   }
 }
 
@@ -249,11 +266,20 @@ section[data-footnotes] {
     color: var(--secondary);
   }
 
-  @media (width <= 1200px) {
+  @media (width <= 960px) {
     right: 0.85rem;
     bottom: 0.85rem;
     min-height: 44px;
     padding: 0.5rem 0.95rem;
+  }
+
+  @media (960px < width <= 1200px) {
+    html:not([data-left-collapsed="true"]) & {
+      right: 0.85rem;
+      bottom: 0.85rem;
+      min-height: 44px;
+      padding: 0.5rem 0.95rem;
+    }
   }
 }
 

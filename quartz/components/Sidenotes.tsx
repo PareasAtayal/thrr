@@ -4,6 +4,17 @@ import { isEntryPage } from "./Waline"
 const sidenotesScript = `
 (function () {
   var desktopMq = window.matchMedia("(min-width: 1201px)");
+  var wideCollapsedMq = window.matchMedia("(min-width: 961px)");
+  function isDesktopSidenotes() {
+    if (document.documentElement.getAttribute("data-right-collapsed") === "true") {
+      return false;
+    }
+    return (
+      desktopMq.matches ||
+      (wideCollapsedMq.matches &&
+        document.documentElement.getAttribute("data-left-collapsed") === "true")
+    );
+  }
   var activeCleanup = null;
   var fnToggleBtn = null;
   var FN_HIDE_KEY = "thrr-hide-footnotes";
@@ -181,7 +192,14 @@ const sidenotesScript = `
           autoHeader.setAttribute("aria-expanded", collapsed ? "false" : "true");
         });
       }
-      host.insertBefore(autoToc, explorer);
+      var isMobile = window.matchMedia("(max-width: 800px)").matches;
+      var explorerContent = explorer.querySelector(".explorer-content");
+      var explorerList = explorerContent && explorerContent.querySelector(".explorer-ul");
+      if (isMobile && explorerContent && explorerList) {
+        explorerContent.insertBefore(autoToc, explorerList);
+      } else {
+        host.insertBefore(autoToc, explorer);
+      }
       tocList = autoToc.querySelector(".toc-content");
     }
     if (!tocList) return;
@@ -296,19 +314,19 @@ const sidenotesScript = `
 
       (function (r, n, label, sourceLi) {
         var onEnter = function () {
-          if (!desktopMq.matches) return;
+          if (!isDesktopSidenotes()) return;
           r.classList.add("is-sidenote-active");
           n.classList.add("is-active");
         };
         var onLeave = function () {
-          if (!desktopMq.matches) return;
+          if (!isDesktopSidenotes()) return;
           r.classList.remove("is-sidenote-active");
           n.classList.remove("is-active");
         };
         var onClick = function (e) {
           e.preventDefault();
           e.stopPropagation();
-          if (!desktopMq.matches) {
+          if (!isDesktopSidenotes()) {
             openSheet(r, label, sourceLi);
             return;
           }
@@ -346,21 +364,24 @@ const sidenotesScript = `
     }
 
     // 偵測目前視窗內看得到的註腳標號：畫面內為正常顯示，畫面外改為淡化
-    function updateInViewClasses(newlyVisibleNote) {
-      if (!desktopMq.matches) return;
+    // 右欄自動捲動一律以「目前畫面最上方」的可見註腳為準，避免往下滑時跳到頁面底部才剛出現的註腳
+    function updateInViewClasses(shouldScroll) {
+      if (!isDesktopSidenotes()) return;
+      var firstVisibleNote = null;
       for (var i = 0; i < pairs.length; i++) {
         var pair = pairs[i];
         if (visibleSet.has(pair.ref)) {
           pair.note.classList.add("is-in-view");
+          if (!firstVisibleNote) firstVisibleNote = pair.note;
         } else {
           pair.note.classList.remove("is-in-view");
         }
       }
-      if (newlyVisibleNote) {
-        var sidebar = newlyVisibleNote.closest("aside.right.sidebar");
+      if (shouldScroll && firstVisibleNote) {
+        var sidebar = firstVisibleNote.closest("aside.right.sidebar");
         if (sidebar) {
           var sRect = sidebar.getBoundingClientRect();
-          var nRect = newlyVisibleNote.getBoundingClientRect();
+          var nRect = firstVisibleNote.getBoundingClientRect();
           if (nRect.top < sRect.top + 16 || nRect.bottom > sRect.bottom - 80) {
             var nextTop = sidebar.scrollTop + (nRect.top - sRect.top) - 32;
             sidebar.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
@@ -372,17 +393,18 @@ const sidenotesScript = `
     if (typeof IntersectionObserver !== "undefined" && pairs.length > 0) {
       io = new IntersectionObserver(
         function (entries) {
-          var latestEntered = null;
+          var changed = false;
           for (var i = 0; i < entries.length; i++) {
             var entry = entries[i];
             if (entry.isIntersecting) {
+              if (!visibleSet.has(entry.target)) changed = true;
               visibleSet.add(entry.target);
-              latestEntered = refToNote.get(entry.target) || latestEntered;
             } else {
+              if (visibleSet.has(entry.target)) changed = true;
               visibleSet.delete(entry.target);
             }
           }
-          updateInViewClasses(latestEntered);
+          updateInViewClasses(changed);
         },
         { rootMargin: "40px 0px 40px 0px", threshold: 0 }
       );
@@ -395,16 +417,30 @@ const sidenotesScript = `
       }
     }
 
-    addListener(desktopMq, "change", function () {
-      if (desktopMq.matches) closeSheet();
-      updateInViewClasses(null);
-    });
+    function handleModeChange() {
+      if (isDesktopSidenotes()) closeSheet();
+      updateInViewClasses(false);
+    }
+    addListener(desktopMq, "change", handleModeChange);
+    addListener(wideCollapsedMq, "change", handleModeChange);
+    var collapseMo = null;
+    if (typeof MutationObserver !== "undefined") {
+      collapseMo = new MutationObserver(handleModeChange);
+      collapseMo.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-left-collapsed", "data-right-collapsed"],
+      });
+    }
     addListener(document, "keydown", function (e) {
       if (e.key === "Escape") closeSheet();
     });
 
     activeCleanup = function () {
       closeSheet();
+      if (collapseMo) {
+        collapseMo.disconnect();
+        collapseMo = null;
+      }
       if (io) {
         io.disconnect();
         io = null;

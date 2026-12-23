@@ -7,8 +7,174 @@
 // ============================================================
 
 .left-collapse-btn,
-.left-rail {
+.left-rail,
+.right-collapse-btn,
+.right-expand-btn {
   display: none;
+}
+
+// 右側註解欄收合／展開按鈕（僅在有註腳且處於右側欄顯示寬度時出現）
+@mixin right-sidebar-collapse-rules {
+  body.has-sidenotes-content aside.right.sidebar > .right-collapse-btn {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--lightgray);
+    border-radius: 4px;
+    background-color: var(--light);
+    color: var(--gray);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--dark);
+      background-color: var(--highlight);
+    }
+  }
+
+  html[data-right-collapsed="true"] {
+    body.has-sidenotes-content .page > #quartz-body {
+      grid-template-columns: #{$sidePanelWidth} minmax(0, 1fr) 0 !important;
+    }
+
+    &[data-left-collapsed="true"] body.has-sidenotes-content .page > #quartz-body {
+      grid-template-columns: 3rem minmax(0, 1fr) 0 !important;
+    }
+
+    body.has-sidenotes-content aside.right.sidebar {
+      width: 0;
+      padding: 0;
+      overflow: hidden;
+
+      & > .right-collapse-btn,
+      & > .sidenotes-layer {
+        display: none !important;
+      }
+    }
+
+    body.has-sidenotes-content main.center,
+    body.has-sidenotes-content footer {
+      box-sizing: border-box;
+      padding-right: 3.5rem;
+    }
+
+    body.has-sidenotes-content > .right-expand-btn {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--lightgray);
+      border-radius: 4px;
+      background-color: var(--light);
+      color: var(--gray);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+      transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+
+      &:hover,
+      &:focus-visible {
+        color: var(--dark);
+        background-color: var(--highlight);
+      }
+    }
+  }
+}
+
+@media (width > 1200px) {
+  @include right-sidebar-collapse-rules;
+}
+
+// 左欄收合且寬度 961–1200px 時，同樣套用右欄收合／展開控制
+@media (960px < width <= 1200px) {
+  html[data-left-collapsed="true"] body.has-sidenotes-content aside.right.sidebar > .right-collapse-btn {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 40;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--lightgray);
+    border-radius: 4px;
+    background-color: var(--light);
+    color: var(--gray);
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+
+  html[data-left-collapsed="true"][data-right-collapsed="true"] {
+    body.has-sidenotes-content .page > #quartz-body {
+      grid-template-columns: 3rem minmax(0, 1fr) 0 !important;
+    }
+
+    body.has-sidenotes-content aside.right.sidebar {
+      width: 0;
+      padding: 0;
+      overflow: hidden;
+
+      & > .right-collapse-btn,
+      & > .sidenotes-layer {
+        display: none !important;
+      }
+    }
+
+    body.has-sidenotes-content main.center,
+    body.has-sidenotes-content footer {
+      box-sizing: border-box;
+      padding-right: 3.5rem;
+    }
+
+    body.has-sidenotes-content > .right-expand-btn {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      z-index: 40;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border: 1px solid var(--lightgray);
+      border-radius: 4px;
+      background-color: var(--light);
+      color: var(--gray);
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+  }
+}
+
+html[saved-theme="dark"] {
+  .right-collapse-btn,
+  .right-expand-btn {
+    border-color: #393639;
+    background-color: #161618;
+    color: #a8a8ad;
+
+    &:hover,
+    &:focus-visible {
+      color: #ebebec;
+    }
+  }
 }
 
 @media (width > 800px) {
@@ -43,10 +209,29 @@
       }
     }
 
+    // 左欄收合後多出約 272px 空間：在 961–1200px 寬度仍維持三欄，保留右側註解欄
+    @media (960px < width <= 1200px) {
+      .page > #quartz-body {
+        grid-template-columns: 3rem minmax(0, 1fr) 280px !important;
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+          "grid-sidebar-left grid-header grid-sidebar-right"
+          "grid-sidebar-left grid-center grid-sidebar-right"
+          "grid-sidebar-left grid-footer grid-sidebar-right";
+      }
+    }
+
     @media #{$desktop} {
       .page > #quartz-body {
         grid-template-columns: 3rem minmax(0, 1fr) #{$sidePanelWidth} !important;
       }
+    }
+
+    // 與左側 3rem 窄直欄保留視覺留白，標題、內文與頁尾同步內縮維持對齊
+    main.center,
+    footer {
+      box-sizing: border-box;
+      padding-left: 2rem;
     }
 
     aside.left.sidebar {
@@ -116,7 +301,9 @@
 
 @media print {
   .left-collapse-btn,
-  .left-rail {
+  .left-rail,
+  .right-collapse-btn,
+  .right-expand-btn {
     display: none !important;
   }
 }

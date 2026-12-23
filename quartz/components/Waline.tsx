@@ -26,6 +26,14 @@ const walineScript = `
   var returnBtn = null;
   var lastScrollY = null;
   var paraMq = window.matchMedia("(hover: hover) and (min-width: 1201px)");
+  var paraCollapsedMq = window.matchMedia("(hover: hover) and (min-width: 961px)");
+  function isParaCommentMode() {
+    return (
+      paraMq.matches ||
+      (paraCollapsedMq.matches &&
+        document.documentElement.getAttribute("data-left-collapsed") === "true")
+    );
+  }
 
   function ensureCss() {
     if (document.querySelector('link[data-waline-css="true"]')) return;
@@ -225,10 +233,10 @@ const walineScript = `
       h.appendChild(btn);
     }
 
-    // C2：段落留言按鈕（僅 hover 裝置且寬度 > 1200px）
+    // C2：段落留言按鈕（hover 裝置：寬度 > 1200px，或左欄收合時 > 960px，與右側註解欄對齊）
     // 一般短段落：右緣常駐淡色按鈕
     // 長 <p>（以 <br> 分隔多行，例如文庫回目）：每 10 個非空白行放一顆行內淡色按鈕
-    if (paraMq.matches) {
+    if (isParaCommentMode()) {
       var paras = article.querySelectorAll("p");
       for (var j = 0; j < paras.length; j++) {
         var p = paras[j];

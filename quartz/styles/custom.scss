@@ -737,6 +737,45 @@ button.readermode {
 // 並將目錄與探索字級調大到略大於內文（1.05rem），底部留白避免擠在底端
 // 同時將捲動區從上方 3.5rem 開始，避免捲動時文字與左上角三條線（≡）圖示重疊
 @media #{$mobile} {
+  // 手機頂欄：限制站名／副標題字級上限並防止直排換行，搜尋縮成放大鏡圖示，避免目錄元件誤入橫向頂欄
+  aside.left.sidebar > .page-title {
+    font-size: clamp(18px, 5vw, 24px);
+    line-height: 1.15;
+    white-space: nowrap;
+    flex-shrink: 0;
+
+    & > a {
+      white-space: nowrap;
+    }
+
+    &::after {
+      font-size: clamp(11px, 3vw, 13px);
+      margin-top: 0.15rem;
+      white-space: nowrap;
+    }
+  }
+
+  aside.left.sidebar .search > .search-button {
+    width: 2.25rem;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    justify-content: center;
+    border-radius: 4px;
+
+    & > p {
+      display: none;
+    }
+
+    & svg {
+      margin: 0;
+    }
+  }
+
+  aside.left.sidebar > .toc {
+    display: none;
+  }
+
   .explorer:not(.collapsed) > button.mobile-explorer {
     position: fixed;
     top: 0.75rem;
@@ -1338,6 +1377,16 @@ a[data-footnote-preview] {
 // ============================================================
 h1.article-title {
   font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "AR PL UMing TW", serif;
+}
+
+// ============================================================
+// 覆寫 Obsidian 內建 --file-line-width (700px) 置中限制：
+// 讓內文在寬螢幕、無旁註或左欄收合時，永遠與標題（.page-header）左右對齊
+// ============================================================
+article > .markdown-preview-view:not(.qt-0):not(.qt-0) {
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
 }
 
 // ============================================================

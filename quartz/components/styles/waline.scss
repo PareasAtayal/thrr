@@ -193,7 +193,7 @@ footer[data-quartz-plugin="footer"] {
   }
 }
 
-// C2：段落留言按鈕（平常完全隱藏，滑鼠移到該段落上時才出現）
+// C2：段落留言按鈕（常駐淡色顯示，滑鼠移入時變亮）
 .wl-has-para-btn {
   position: relative;
 }
@@ -205,8 +205,8 @@ footer[data-quartz-plugin="footer"] {
   z-index: 20;
   width: 24px;
   height: 24px;
-  opacity: 0;
-  pointer-events: none;
+  opacity: 0.35;
+  pointer-events: auto;
 
   // 透明橋樑，讓滑鼠從段落往右移到按鈕時不中斷 hover
   &::before {
@@ -236,8 +236,8 @@ footer[data-quartz-plugin="footer"] {
     width: 24px;
     height: 24px;
     margin: 0.1rem 0 0;
-    opacity: 0;
-    pointer-events: none;
+    opacity: 0.35;
+    pointer-events: auto;
 
     .wl-has-para-btn:hover > &,
     .wl-has-para-btn:focus-within > &,
@@ -326,8 +326,15 @@ html[saved-theme="dark"] .wl-return-btn {
     background-color: var(--highlight);
   }
 
-  @media (width <= 1200px) {
+  @media (width <= 960px) {
     display: none;
+  }
+
+  // 左欄展開時維持 width > 1200px 才顯示；左欄收合時則與右側註解欄對齊，延伸到 961px
+  @media (960px < width <= 1200px) {
+    html:not([data-left-collapsed="true"]) & {
+      display: none;
+    }
   }
 }
 
