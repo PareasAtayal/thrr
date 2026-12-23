@@ -27,6 +27,8 @@ const walineScript = `
   var lastScrollY = null;
   var mountSeq = 0;
   var lastRenderedCount = null;
+  var wsCleanup = null;
+  var PLACEHOLDER_TEXT = "哈呼⋯來吃⋯留言了⋯";
   var paraMq = window.matchMedia("(hover: hover) and (min-width: 1201px)");
   var paraCollapsedMq = window.matchMedia("(hover: hover) and (min-width: 961px)");
   function isParaCommentMode() {
@@ -350,9 +352,90 @@ const walineScript = `
     countObserver.observe(container, { childList: true, subtree: true, characterData: true });
   }
 
+  function mountWhitespacePlaceholder(container) {
+    if (wsCleanup) {
+      wsCleanup();
+      wsCleanup = null;
+    }
+    var section = container.closest(".waline-comments");
+    if (!section) return;
+
+    // 放在 #waline 外面的兄弟節點，完全不碰 Waline（Vue）管理的 DOM
+    var ghost = document.createElement("div");
+    ghost.className = "wl-ws-placeholder";
+    ghost.setAttribute("aria-hidden", "true");
+    ghost.textContent = PLACEHOLDER_TEXT;
+    ghost.hidden = true;
+    section.appendChild(ghost);
+
+    function sync() {
+      var editor = container.querySelector("textarea.wl-editor");
+      if (!editor) {
+        ghost.hidden = true;
+        return;
+      }
+      var val = editor.value || "";
+      if (val.length === 0 || val.trim().length > 0) {
+        ghost.hidden = true;
+        return;
+      }
+      var sRect = section.getBoundingClientRect();
+      var eRect = editor.getBoundingClientRect();
+      if (eRect.width === 0 || eRect.height === 0) {
+        ghost.hidden = true;
+        return;
+      }
+      var cs = window.getComputedStyle(editor);
+      var padTop = parseFloat(cs.paddingTop) || 0;
+      var padLeft = parseFloat(cs.paddingLeft) || 0;
+      var borderTop = parseFloat(cs.borderTopWidth) || 0;
+      var borderLeft = parseFloat(cs.borderLeftWidth) || 0;
+      ghost.style.top = eRect.top - sRect.top + borderTop + padTop + "px";
+      ghost.style.left = eRect.left - sRect.left + borderLeft + padLeft + "px";
+      ghost.style.fontSize = cs.fontSize;
+      ghost.style.lineHeight = cs.lineHeight;
+      ghost.style.fontFamily = cs.fontFamily;
+      ghost.hidden = false;
+    }
+
+    function onInputOrFocus(e) {
+      if (e.target && e.target.closest && e.target.closest("#waline")) {
+        sync();
+      }
+    }
+
+    section.addEventListener("input", onInputOrFocus, true);
+    section.addEventListener("keyup", onInputOrFocus, true);
+    section.addEventListener("focusin", onInputOrFocus, true);
+    section.addEventListener("focusout", onInputOrFocus, true);
+    window.addEventListener("resize", sync);
+
+    // 載入後主動檢查數次（等 Waline 非同步渲染與還原草稿完成，不必先點一下才顯示）
+    var initTimers = [
+      setTimeout(sync, 50),
+      setTimeout(sync, 250),
+      setTimeout(sync, 700),
+    ];
+    sync();
+
+    wsCleanup = function () {
+      for (var i = 0; i < initTimers.length; i++) clearTimeout(initTimers[i]);
+      section.removeEventListener("input", onInputOrFocus, true);
+      section.removeEventListener("keyup", onInputOrFocus, true);
+      section.removeEventListener("focusin", onInputOrFocus, true);
+      section.removeEventListener("focusout", onInputOrFocus, true);
+      window.removeEventListener("resize", sync);
+      ghost.remove();
+    };
+  }
+
   function destroyWaline() {
     mountSeq += 1;
     lastRenderedCount = null;
+    if (wsCleanup) {
+      wsCleanup();
+      wsCleanup = null;
+    }
     hideReturnButton();
     if (countTimer) {
       clearTimeout(countTimer);
@@ -401,7 +484,7 @@ const walineScript = `
           path: currentPath,
           lang: "zh-TW",
           locale: {
-            placeholder: "哈呼⋯來吃⋯留言了⋯",
+            placeholder: PLACEHOLDER_TEXT,
             sofa: "翼龍寂寞傷心地",
             mail: "Email",
             optional: "選填",
@@ -415,6 +498,7 @@ const walineScript = `
           reaction: false,
         });
         observeCommentSubmissions(container);
+        mountWhitespacePlaceholder(container);
       })
       .catch(function (err) {
         if (seq === mountSeq) {
