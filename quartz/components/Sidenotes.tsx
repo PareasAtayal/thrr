@@ -217,8 +217,8 @@ const sidenotesScript = `
     var footnotesSection = document.querySelector("section[data-footnotes]");
     if (!article || !footnotesSection) {
       layer.innerHTML = "";
-      layer.style.minHeight = "";
       document.body.classList.remove("sidenotes-ready");
+      document.body.classList.remove("has-sidenotes-content");
       syncFnToggleButton(false);
       syncTocFootnoteLink(null);
       return;
@@ -255,9 +255,9 @@ const sidenotesScript = `
     var refs = Array.prototype.slice.call(article.querySelectorAll("sup a[data-footnote-ref]"));
     var pairs = [];
     var listeners = [];
-    var ro = null;
-    var rafId = null;
-    var transitionTimer = null;
+    var io = null;
+    var visibleSet = new Set();
+    var refToNote = new Map();
 
     function addListener(target, type, fn, opts) {
       target.addEventListener(type, fn, opts);
@@ -312,12 +312,17 @@ const sidenotesScript = `
             openSheet(r, label, sourceLi);
             return;
           }
-          var rect = n.getBoundingClientRect();
-          if (rect.top < 72 || rect.bottom > window.innerHeight - 24) {
-            n.scrollIntoView({ behavior: "smooth", block: "center" });
+          // 在右側欄內捲動到對應旁註並閃爍提示，不跳動內文捲動位置
+          var sidebar = n.closest("aside.right.sidebar");
+          if (sidebar) {
+            var sRect = sidebar.getBoundingClientRect();
+            var nRect = n.getBoundingClientRect();
+            if (nRect.top < sRect.top + 24 || nRect.bottom > sRect.bottom - 24) {
+              var targetScroll = sidebar.scrollTop + (nRect.top - sRect.top) - 48;
+              sidebar.scrollTo({ top: Math.max(0, targetScroll), behavior: "smooth" });
+            }
           }
           clearFlash(n);
-          // Force reflow so repeated clicks replay the flash animation
           void n.offsetWidth;
           n.classList.add("is-flash");
         };
@@ -328,103 +333,93 @@ const sidenotesScript = `
         addListener(r, "click", onClick);
       })(ref, note, numLabel, li);
 
+      refToNote.set(ref, note);
       pairs.push({ ref: ref, note: note });
     }
 
-    function positionSidenotes() {
-      if (!desktopMq.matches || pairs.length === 0) {
-        layer.style.minHeight = "";
-        return;
-      }
+    if (pairs.length > 0) {
+      document.body.classList.add("has-sidenotes-content");
+      document.body.classList.add("sidenotes-ready");
+    } else {
+      document.body.classList.remove("has-sidenotes-content");
+      document.body.classList.remove("sidenotes-ready");
+    }
 
-      var layerRect = layer.getBoundingClientRect();
-      var layerTop = layerRect.top;
-      var stickyBox = document.querySelector("aside.right.sidebar .waline-count-box");
-      var minStart = 12;
-      if (stickyBox) {
-        var stickyRect = stickyBox.getBoundingClientRect();
-        // Start below the sticky WalineCount bar relative to the un-scrolled top of the layer
-        if (stickyRect.height > 0 && layer.offsetTop > 0) {
-          minStart = Math.max(minStart, 12);
+    // 偵測目前視窗內看得到的註腳標號：畫面內為正常顯示，畫面外改為淡化
+    function updateInViewClasses(newlyVisibleNote) {
+      if (!desktopMq.matches) return;
+      for (var i = 0; i < pairs.length; i++) {
+        var pair = pairs[i];
+        if (visibleSet.has(pair.ref)) {
+          pair.note.classList.add("is-in-view");
+        } else {
+          pair.note.classList.remove("is-in-view");
         }
       }
-
-      // Sort by actual visual top position (handles footnotes inside floated ocbox/taxobox/infobox)
-      var ordered = pairs.slice().sort(function (a, b) {
-        return a.ref.getBoundingClientRect().top - b.ref.getBoundingClientRect().top;
-      });
-
-      var GAP = 6; // 外框後排列更緊密
-      var minNextTop = minStart;
-      for (var i = 0; i < ordered.length; i++) {
-        var item = ordered[i];
-        var desiredTop = item.ref.getBoundingClientRect().top - layerTop;
-        var finalTop = Math.max(desiredTop, minNextTop);
-        item.note.style.top = finalTop + "px";
-        minNextTop = finalTop + item.note.offsetHeight + GAP;
+      if (newlyVisibleNote) {
+        var sidebar = newlyVisibleNote.closest("aside.right.sidebar");
+        if (sidebar) {
+          var sRect = sidebar.getBoundingClientRect();
+          var nRect = newlyVisibleNote.getBoundingClientRect();
+          if (nRect.top < sRect.top + 16 || nRect.bottom > sRect.bottom - 80) {
+            var nextTop = sidebar.scrollTop + (nRect.top - sRect.top) - 32;
+            sidebar.scrollTo({ top: Math.max(0, nextTop), behavior: "smooth" });
+          }
+        }
       }
-      layer.style.minHeight = minNextTop + "px";
-      document.body.classList.add("sidenotes-ready");
     }
 
-    function scheduleLayout() {
-      if (rafId !== null) cancelAnimationFrame(rafId);
-      rafId = requestAnimationFrame(function () {
-        rafId = null;
-        positionSidenotes();
-      });
+    if (typeof IntersectionObserver !== "undefined" && pairs.length > 0) {
+      io = new IntersectionObserver(
+        function (entries) {
+          var latestEntered = null;
+          for (var i = 0; i < entries.length; i++) {
+            var entry = entries[i];
+            if (entry.isIntersecting) {
+              visibleSet.add(entry.target);
+              latestEntered = refToNote.get(entry.target) || latestEntered;
+            } else {
+              visibleSet.delete(entry.target);
+            }
+          }
+          updateInViewClasses(latestEntered);
+        },
+        { rootMargin: "40px 0px 40px 0px", threshold: 0 }
+      );
+      for (var k = 0; k < pairs.length; k++) {
+        io.observe(pairs[k].ref);
+      }
+    } else {
+      for (var m = 0; m < pairs.length; m++) {
+        pairs[m].note.classList.add("is-in-view");
+      }
     }
 
-    scheduleLayout();
-    setTimeout(scheduleLayout, 120);
-
-    if (typeof ResizeObserver !== "undefined") {
-      ro = new ResizeObserver(scheduleLayout);
-      ro.observe(article);
-      ro.observe(layer);
-    }
-
-    addListener(window, "resize", scheduleLayout);
     addListener(desktopMq, "change", function () {
       if (desktopMq.matches) closeSheet();
-      scheduleLayout();
+      updateInViewClasses(null);
     });
     addListener(document, "keydown", function (e) {
       if (e.key === "Escape") closeSheet();
     });
-    addListener(article, "load", scheduleLayout, true);
-    addListener(document, "click", function (e) {
-      if (e.target && e.target.closest && e.target.closest(".callout-title")) {
-        if (transitionTimer) clearTimeout(transitionTimer);
-        scheduleLayout();
-        transitionTimer = setTimeout(scheduleLayout, 220);
-      }
-    });
 
     activeCleanup = function () {
       closeSheet();
-      if (rafId !== null) {
-        cancelAnimationFrame(rafId);
-        rafId = null;
+      if (io) {
+        io.disconnect();
+        io = null;
       }
-      if (transitionTimer) {
-        clearTimeout(transitionTimer);
-        transitionTimer = null;
-      }
-      if (ro) {
-        ro.disconnect();
-        ro = null;
-      }
+      visibleSet.clear();
       for (var i = 0; i < listeners.length; i++) listeners[i]();
       listeners = [];
       for (var j = 0; j < pairs.length; j++) {
         pairs[j].ref.classList.remove("is-sidenote-active");
       }
       layer.innerHTML = "";
-      layer.style.minHeight = "";
       syncFnToggleButton(false);
       syncTocFootnoteLink(null);
       document.body.classList.remove("has-sidenotes-page");
+      document.body.classList.remove("has-sidenotes-content");
       document.body.classList.remove("sidenotes-ready");
     };
 

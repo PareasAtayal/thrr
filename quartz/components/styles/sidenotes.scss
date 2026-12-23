@@ -39,19 +39,24 @@ article sup.footnote-ref {
 }
 
 @media (width > 1200px) {
-  // 僅一般條目頁讓右側欄跟著內文一起捲動，旁註才能精準對齊
+  // 沒有註腳的一般條目頁維持 Quartz 原本三欄寬度（避免與有註腳頁面錯位或內容貼邊），僅保留空白右欄
+  body.has-sidenotes-page:not(.has-sidenotes-content) aside.right.sidebar > .sidenotes-layer {
+    display: none;
+  }
+
+  // 有註腳的一般條目頁：右側欄改為固定高、可獨立捲動的直欄，依目前視窗內標號淡化其他註腳
   body.has-sidenotes-page aside.right.sidebar {
-    position: static;
-    height: auto;
-    max-height: none;
-    overflow: visible;
-    align-self: stretch;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+    max-height: 100dvh;
+    overflow-y: auto;
+    align-self: start;
     display: flex;
     flex-direction: column;
-    // 左側預留緩衝，不與 Waline 段落留言按鈕（.wl-para-btn）重疊或遮擋
-    padding-left: 2.25rem;
-    // 與左側欄／內文上方起始高度對齊（沿用 Quartz 的 $topSpacing）
-    padding-top: $topSpacing;
+    box-sizing: border-box;
+    // 左側預留緩衝，不與 Waline 段落留言按鈕（.wl-para-btn）重疊；底部留空間給浮動膠囊
+    padding: 2rem 0.5rem 7.5rem 2.25rem;
 
     // 留言數量框改為固定於右下角（不貼底），避免頂部遮擋或卡在頁首上方
     & > .waline-count-box {
@@ -71,27 +76,27 @@ article sup.footnote-ref {
     & > .sidenotes-layer {
       position: relative;
       z-index: 5;
-      display: block;
-      flex: 1 1 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
       width: 100%;
     }
   }
 
   .sidenote {
-    position: absolute;
-    left: 0;
-    right: 0;
+    position: static;
     margin: 0;
-    padding: 0.25rem 0.5rem;
+    padding: 0.35rem 0.55rem;
     border: 1px solid var(--lightgray);
-    border-radius: 3px;
+    border-radius: 4px;
     background-color: var(--light);
     font-family: var(--bodyFont);
     font-size: 0.85em;
-    line-height: 1.45;
-    color: var(--gray);
+    line-height: 1.5;
+    color: var(--dark);
     word-break: break-word;
-    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    opacity: 0.35;
+    transition: opacity 0.2s ease, background-color 0.15s ease, border-color 0.15s ease;
 
     & > .sidenote-num {
       font-weight: $semiBoldWeight;
@@ -112,9 +117,16 @@ article sup.footnote-ref {
       }
     }
 
+    // 目前在畫面範圍內的註腳：維持普通清晰顯示（不加底色高亮）
+    &.is-in-view,
+    &:hover,
+    &.is-active,
+    &.is-flash {
+      opacity: 1;
+    }
+
     &.is-active {
       background-color: var(--highlight);
-      color: var(--dark);
     }
 
     &.is-flash {
@@ -135,7 +147,7 @@ article sup.footnote-ref {
     }
 
     .sidenote {
-      color: #a8a8ad;
+      color: #d6d6da;
       border-color: #393639;
       background-color: #161618;
 
