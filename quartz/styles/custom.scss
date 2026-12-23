@@ -652,7 +652,11 @@ button.readermode {
         margin-bottom: 0.75rem;
       }
 
-      & > .toc > .toc-content,
+      & > .toc > .toc-content.collapsed {
+        display: none;
+      }
+
+      & > .toc > .toc-content:not(.collapsed),
       & > .explorer > .explorer-content,
       & > .explorer > .explorer-content > .explorer-ul {
         max-height: none;

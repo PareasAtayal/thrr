@@ -9,6 +9,26 @@
   display: none;
 }
 
+// 內文註腳標號 [^3]：比一般 <sup> 更小、灰色、無底色，且不撐開行高影響閱讀
+article sup.footnote-ref {
+  font-size: 0.68em;
+  line-height: 0;
+  vertical-align: super;
+  margin-left: 0.08em;
+
+  & > a[data-footnote-ref] {
+    color: var(--gray);
+    background: transparent;
+    padding: 0;
+    text-decoration: none;
+
+    &:hover,
+    &:focus-visible {
+      color: var(--secondary);
+    }
+  }
+}
+
 @keyframes sidenote-flash {
   0% {
     background-color: rgba(255, 213, 79, 0.45);
