@@ -312,35 +312,25 @@ const walineScript = `
   function refreshCommentCount(currentPath) {
     var box = document.querySelector("[data-waline-count-box]");
     if (!box) return;
-    loadWalineModule()
-      .then(function (mod) {
-        if (!mod || typeof mod.commentCount !== "function") return;
-        if (countAbort) countAbort();
-        var probe = document.createElement("span");
-        probe.setAttribute("data-path", currentPath);
-        probe.hidden = true;
-        box.appendChild(probe);
-        countAbort = mod.commentCount({
-          serverURL: SERVER_URL,
-          path: currentPath,
-          selector: probe,
-          lang: "zh-TW",
-        });
-        // Waline writes the numeric count into probe.textContent
-        setTimeout(function () {
-          var parsed = parseInt((probe.textContent || "").trim(), 10);
-          probe.remove();
-          if (!isNaN(parsed)) renderCountBox(parsed);
-        }, 450);
-        // Fallback fetch directly against Waline v3 API if selector update took longer
-        fetch(SERVER_URL + "/api/comment?type=count&url=" + encodeURIComponent(currentPath))
-          .then(function (r) { return r.ok ? r.json() : null; })
-          .then(function (res) {
-            if (!res) return;
-            var val = Array.isArray(res.data) ? res.data[0] : (typeof res.data === "number" ? res.data : res.count);
-            if (typeof val === "number") renderCountBox(val);
-          })
-          .catch(function () {});
+    if (countAbort) {
+      try { countAbort(); } catch (_) {}
+      countAbort = null;
+    }
+    var cancelled = false;
+    countAbort = function () { cancelled = true; };
+
+    // 直接查詢 Waline v3 計數 API（避免傳入 DOM 元素給 commentCount({ selector }) 導致例外）
+    fetch(SERVER_URL + "/api/comment?type=count&url=" + encodeURIComponent(currentPath))
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (res) {
+        if (cancelled || !res) return;
+        var raw = Array.isArray(res.data)
+          ? res.data[0]
+          : (res.data && typeof res.data === "object"
+              ? res.data.count
+              : (typeof res.data !== "undefined" ? res.data : res.count));
+        var n = Number(raw);
+        if (!isNaN(n) && isFinite(n)) renderCountBox(n);
       })
       .catch(function () {});
   }
