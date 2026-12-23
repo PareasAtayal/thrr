@@ -76,6 +76,11 @@
     display: none;
   }
 
+  // 0 則留言時只用 CSS 隱藏清單標題列，避免 JS 修改 Vue 管理的 DOM
+  .wl-meta-head:not(:has(.wl-num)) {
+    display: none;
+  }
+
   @media #{$mobile} {
     .wl-btn,
     .wl-input,

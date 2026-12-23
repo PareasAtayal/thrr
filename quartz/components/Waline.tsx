@@ -25,6 +25,8 @@ const walineScript = `
   var countAbort = null;
   var returnBtn = null;
   var lastScrollY = null;
+  var mountSeq = 0;
+  var lastRenderedCount = null;
   var paraMq = window.matchMedia("(hover: hover) and (min-width: 1201px)");
   var paraCollapsedMq = window.matchMedia("(hover: hover) and (min-width: 961px)");
   function isParaCommentMode() {
@@ -280,33 +282,13 @@ const walineScript = `
     }
   }
 
-  function updateWalineMetaLabels(container, count) {
-    // 將 Waline 清單上方標題改成「N 則留言」，0 則時隱藏該行
-    var countEl = container.querySelector(".wl-count");
-    if (countEl) {
-      var n = Number(count) || 0;
-      var metaRow = countEl.closest(".wl-meta-head") || countEl;
-      if (n > 0) {
-        countEl.textContent = n + " 則留言";
-        metaRow.style.display = "";
-      } else {
-        metaRow.style.display = "none";
-      }
-    }
-    var mailLabel = container.querySelector('label[for="wl-mail"]');
-    if (mailLabel) {
-      mailLabel.textContent = "Email（選填）";
-    }
-  }
-
   function renderCountBox(count) {
     var box = document.querySelector("[data-waline-count-box]");
     var n = Number(count) || 0;
     if (box) {
       box.textContent = n > 0 ? "💬 留言 " + n + " 則" : "💬 還沒有留言";
     }
-    var walineEl = document.getElementById("waline");
-    if (walineEl) updateWalineMetaLabels(walineEl, n);
+    lastRenderedCount = n;
   }
 
   function refreshCommentCount(currentPath) {
@@ -335,7 +317,22 @@ const walineScript = `
       .catch(function () {});
   }
 
-  function observeCommentSubmissions(container, currentPath) {
+  function readCountFromWaline(container) {
+    // 僅「讀取」Waline 輸出的 .wl-num，不修改 #waline 內任何 DOM 節點
+    var numEl = container.querySelector(".wl-meta-head .wl-num");
+    if (numEl) {
+      var parsed = parseInt((numEl.textContent || "").trim(), 10);
+      if (!isNaN(parsed) && parsed >= 0) return parsed;
+    }
+    var countEl = container.querySelector(".wl-count");
+    if (countEl && countEl.textContent) {
+      var m = countEl.textContent.match(/\d+/);
+      if (m) return parseInt(m[0], 10);
+    }
+    return null;
+  }
+
+  function observeCommentSubmissions(container) {
     if (countObserver) {
       countObserver.disconnect();
       countObserver = null;
@@ -344,13 +341,18 @@ const walineScript = `
     countObserver = new MutationObserver(function () {
       if (countTimer) clearTimeout(countTimer);
       countTimer = setTimeout(function () {
-        refreshCommentCount(currentPath);
-      }, 600);
+        var n = readCountFromWaline(container);
+        if (n !== null && n !== lastRenderedCount) {
+          renderCountBox(n);
+        }
+      }, 250);
     });
-    countObserver.observe(container, { childList: true, subtree: true });
+    countObserver.observe(container, { childList: true, subtree: true, characterData: true });
   }
 
   function destroyWaline() {
+    mountSeq += 1;
+    lastRenderedCount = null;
     hideReturnButton();
     if (countTimer) {
       clearTimeout(countTimer);
@@ -378,6 +380,7 @@ const walineScript = `
     var container = document.getElementById("waline");
     if (!container) return;
 
+    var seq = mountSeq;
     ensureCss();
     var currentPath = normalizePath(window.location.pathname);
     attachInlineButtons();
@@ -385,10 +388,12 @@ const walineScript = `
 
     loadWalineModule()
       .then(function (mod) {
+        if (seq !== mountSeq) return;
         if (!mod || typeof mod.init !== "function") return;
         if (document.getElementById("waline") !== container) return;
         if (activeInstance && typeof activeInstance.destroy === "function") {
           try { activeInstance.destroy(); } catch (_) {}
+          activeInstance = null;
         }
         activeInstance = mod.init({
           el: container,
@@ -398,7 +403,9 @@ const walineScript = `
           locale: {
             placeholder: "哈呼⋯來吃⋯留言了⋯",
             sofa: "翼龍寂寞傷心地",
-            mail: "Email（選填）",
+            mail: "Email",
+            optional: "選填",
+            comment: "則留言",
           },
           dark: 'html[saved-theme="dark"]',
           meta: ["nick", "mail"],
@@ -407,15 +414,12 @@ const walineScript = `
           search: false,
           reaction: false,
         });
-        setTimeout(function () {
-          var editor = container.querySelector("textarea.wl-editor");
-          if (editor) editor.setAttribute("placeholder", "哈呼⋯來吃⋯留言了⋯");
-          updateWalineMetaLabels(container, 0);
-        }, 0);
-        observeCommentSubmissions(container, currentPath);
+        observeCommentSubmissions(container);
       })
       .catch(function (err) {
-        console.warn("[Waline] Failed to load client:", err);
+        if (seq === mountSeq) {
+          console.warn("[Waline] Failed to load client:", err);
+        }
       });
 
     if (typeof window.addCleanup === "function") {
