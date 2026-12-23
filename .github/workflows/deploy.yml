@@ -50,6 +50,13 @@ jobs:
           key: ${{ runner.os }}-quartz-build-${{ github.run_id }}
           restore-keys: |
             ${{ runner.os }}-quartz-build-
+      - name: Cache optimized images
+        uses: actions/cache@v6
+        with:
+          path: .image-opt-cache
+          key: ${{ runner.os }}-image-opt-${{ hashFiles('content/**/*.jpg', 'content/**/*.jpeg', 'content/**/*.png', 'content/**/*.webp') }}
+          restore-keys: |
+            ${{ runner.os }}-image-opt-
       - name: Install Dependencies
         run: npm ci
       - name: Install Quartz plugins

@@ -819,7 +819,7 @@ export function renderPage(
 
             function openLightbox(img) {
               ensureLightbox();
-              lbImg.src = img.currentSrc || img.src;
+              lbImg.src = img.getAttribute("data-full-src") || img.currentSrc || img.src;
               lbImg.alt = img.alt || "";
               var caption = getImageCaption(img);
               lbCaption.textContent = caption;

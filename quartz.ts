@@ -2,6 +2,7 @@ import { loadQuartzConfig, loadQuartzLayout } from "./quartz/plugins/loader/conf
 import * as ExternalPlugin from "./.quartz/plugins"
 import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
 import { BetterDescription } from "./quartz/plugins/transformers/betterDescription"
+import { ImageOptimizeTransformer, ImageOptimizeEmitter } from "./quartz/plugins/imageOptimize"
 import { componentRegistry } from "./quartz/components/registry"
 import Waline from "./quartz/components/Waline"
 import WalineCount from "./quartz/components/WalineCount"
@@ -65,6 +66,8 @@ const config = await loadQuartzConfig()
 // 魅河百科自訂轉換外掛：化石時間條 {{fossil: ...}}、保育狀況 {{LC}}、以及分享預覽摘要清理
 config.plugins.transformers.push(WikiTemplates())
 config.plugins.transformers.push(BetterDescription())
+config.plugins.transformers.push(ImageOptimizeTransformer())
+config.plugins.emitters.push(ImageOptimizeEmitter())
 export default config
 
 // 註冊並掛載 Waline 留言區到 afterBody（排在 note-properties priority 5 後面）
