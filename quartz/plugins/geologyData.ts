@@ -422,15 +422,17 @@ export function resolveGeoLinkInfo(
   link: string | undefined,
   fromSlug: string | undefined,
   allSlugs: string[] = [],
-): GeoLinkInfo {
+): GeoLinkInfo | null {
   const trimmedLink = link?.trim()
+  // 原檔未指定 link 時，不產生連結
+  if (!trimmedLink) return null
   // 外連網址直接使用
-  if (trimmedLink && /^[a-z][a-z0-9+.-]*:\/\//i.test(trimmedLink)) {
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(trimmedLink)) {
     return { href: trimmedLink, isInternal: false, isBroken: false }
   }
 
-  // 解析 [[站內條目]]；未寫 link 時以同名條目當站內連結
-  const wikiMatch = trimmedLink?.match(/^\[\[([^\]|]+)(?:\|[^\]]+)?\]\]$/)
+  // 解析 [[站內條目]]
+  const wikiMatch = trimmedLink.match(/^\[\[([^\]|]+)(?:\|[^\]]+)?\]\]$/)
   const targetName = (wikiMatch ? wikiMatch[1] : trimmedLink || name).trim()
   const targetSlug = slugifyFilePath((targetName.endsWith(".md") ? targetName : `${targetName}.md`) as FilePath)
 
@@ -466,6 +468,6 @@ export function resolveGeoHref(
   link?: string,
   fromSlug?: string,
   allSlugs: string[] = [],
-): string {
-  return resolveGeoLinkInfo(name, link, fromSlug, allSlugs).href
+): string | null {
+  return resolveGeoLinkInfo(name, link, fromSlug, allSlugs)?.href ?? null
 }

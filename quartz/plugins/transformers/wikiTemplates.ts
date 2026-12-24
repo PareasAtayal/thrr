@@ -143,13 +143,17 @@ function buildFossilBarNode(
       ? "text-align:left;padding-left:5px;box-sizing:border-box;"
       : "text-align:center;"
     const linkInfo = resolveGeoLinkInfo(p.name, p.link, fromSlug, allSlugs)
-    const aProps: Record<string, unknown> = {
-      href: linkInfo.href,
-      style: "text-decoration:none;",
-    }
-    if (linkInfo.isInternal) {
-      aProps.className = linkInfo.isBroken ? ["internal", "broken"] : ["internal"]
-      if (linkInfo.slug) aProps["data-slug"] = linkInfo.slug
+    let labelNode: ElementContent = txt(p.abbr)
+    if (linkInfo) {
+      const aProps: Record<string, unknown> = {
+        href: linkInfo.href,
+        style: "text-decoration:none;",
+      }
+      if (linkInfo.isInternal) {
+        aProps.className = linkInfo.isBroken ? ["internal", "broken"] : ["internal"]
+        if (linkInfo.slug) aProps["data-slug"] = linkInfo.slug
+      }
+      labelNode = el("a", aProps, [txt(p.abbr)])
     }
     return el(
       "div",
@@ -157,7 +161,7 @@ function buildFossilBarNode(
         title: `${p.name} ${range}`,
         style: `position:absolute;height:100%;left:${fmt(p.left)}px;width:${fmt(p.width)}px;${bg}${align}`,
       },
-      [el("a", aProps, [txt(p.abbr)])],
+      [labelNode],
     )
   })
 
@@ -432,8 +436,9 @@ function buildConservationErrorNode(): Element {
 // 第二部分：地質年代導航框（{{geotime}} / {{geotime: 白堊紀}}）與完整年代表
 // ============================================================
 
-function geoLinkEl(node: GeoNode, fromSlug?: string, allSlugs: string[] = []): Element {
+function geoLinkEl(node: GeoNode, fromSlug?: string, allSlugs: string[] = []): ElementContent {
   const info = resolveGeoLinkInfo(node.name, node.link, fromSlug, allSlugs)
+  if (!info) return txt(node.name)
   const props: Record<string, unknown> = { href: info.href }
   if (info.isInternal) {
     props.className = info.isBroken ? ["internal", "broken"] : ["internal"]
@@ -494,31 +499,44 @@ interface NavLeafRow {
   era: GeoNode | null
   period: GeoNode | null
   epoch: GeoNode | null
+  stage: GeoNode | null
 }
 
 function rowMatchesNode(row: NavLeafRow, target: GeoNode): boolean {
-  return row.root === target || row.era === target || row.period === target || row.epoch === target
+  return (
+    row.root === target ||
+    row.era === target ||
+    row.period === target ||
+    row.epoch === target ||
+    row.stage === target
+  )
 }
 
 function flattenNavRows(roots: GeoNode[]): NavLeafRow[] {
   const out: NavLeafRow[] = []
   for (const root of roots) {
     if (root.children.length === 0) {
-      out.push({ root, era: null, period: null, epoch: null })
+      out.push({ root, era: null, period: null, epoch: null, stage: null })
       continue
     }
     for (const era of root.children) {
       if (era.children.length === 0) {
-        out.push({ root, era, period: null, epoch: null })
+        out.push({ root, era, period: null, epoch: null, stage: null })
         continue
       }
       for (const period of era.children) {
         if (period.children.length === 0) {
-          out.push({ root, era, period, epoch: null })
+          out.push({ root, era, period, epoch: null, stage: null })
           continue
         }
         for (const epoch of period.children) {
-          out.push({ root, era, period, epoch })
+          if (epoch.children.length === 0) {
+            out.push({ root, era, period, epoch, stage: null })
+            continue
+          }
+          for (const stage of epoch.children) {
+            out.push({ root, era, period, epoch, stage })
+          }
         }
       }
     }
@@ -543,7 +561,12 @@ function collectOrderedPeriods(roots: GeoNode[]): GeoNode[] {
   return out
 }
 
-function buildNeighborPeriodRow(node: GeoNode, fromSlug?: string, allSlugs: string[] = []): Element {
+function buildNeighborPeriodRow(
+  node: GeoNode,
+  fromSlug: string | undefined,
+  allSlugs: string[] = [],
+  hasStage = false,
+): Element {
   const eraColor = node.parent?.color ?? node.color ?? "#f5f5f5"
   const periodColor = node.color ?? eraColor
   return el("tr", { className: ["geotime-neighbor-row"] }, [
@@ -553,7 +576,7 @@ function buildNeighborPeriodRow(node: GeoNode, fromSlug?: string, allSlugs: stri
       title: node.parent?.name,
     }, []),
     el("td", {
-      colSpan: 2,
+      colSpan: hasStage ? 3 : 2,
       className: ["geotime-neighbor"],
       style: `background-color:${periodColor};`,
     }, [geoLinkEl(node, fromSlug, allSlugs)]),
@@ -620,6 +643,7 @@ export function buildGeotimeNavbox(
     console.warn(`[Geology] {{geotime: ${raw}}} 找不到標亮對象「${highlightPart}」（含 aliases）`)
   }
   const ancestors = getAncestors(current)
+  const hasStage = selectedRows.some((r) => r.stage !== null)
 
   // 動態計算目前區間內每層的 rowspan，確保任何範圍裁切都對齊
   const rows: Element[] = []
@@ -634,23 +658,25 @@ export function buildGeotimeNavbox(
     if (idx >= 0 && idx < orderedPeriods.length - 1) nextNeighbor = orderedPeriods[idx + 1]
   }
   if (prevNeighbor) {
-    rows.push(buildNeighborPeriodRow(prevNeighbor, fromSlug, allSlugs))
+    rows.push(buildNeighborPeriodRow(prevNeighbor, fromSlug, allSlugs, hasStage))
   }
 
   let i = 0
   while (i < selectedRows.length) {
     const r = selectedRows[i]
     if (!r.era) {
-      // 前寒武紀等頂層無細分項目：紀、世欄分別顯示「-」
+      // 前寒武紀等頂層無細分項目：紀、世（與期）欄分別顯示「-」
       const cls = [...cellHighlightClasses(r.root, current, ancestors), "geotime-v"]
       const bg = r.root.color ?? "#f5f5f5"
-      rows.push(
-        el("tr", {}, [
-          el("td", { className: cls, style: `background-color:${bg};` }, [geoLinkEl(r.root, fromSlug, allSlugs)]),
-          el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${bg};` }, [txt("-")]),
-          el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]),
-        ]),
-      )
+      const trCells: Element[] = [
+        el("td", { className: cls, style: `background-color:${bg};` }, [geoLinkEl(r.root, fromSlug, allSlugs)]),
+        el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${bg};` }, [txt("-")]),
+        el("td", { className: hasStage ? ["geotime-tbd", "geotime-epoch"] : ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]),
+      ]
+      if (hasStage) {
+        trCells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      }
+      rows.push(el("tr", {}, trCells))
       i++
       continue
     }
@@ -668,7 +694,10 @@ export function buildGeotimeNavbox(
     if (!r.period) {
       const bg = r.era.color ?? "#f5f5f5"
       cells.push(el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${bg};` }, [txt("-")]))
-      cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      cells.push(el("td", { className: hasStage ? ["geotime-tbd", "geotime-epoch"] : ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      if (hasStage) {
+        cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      }
       rows.push(el("tr", {}, cells))
       i++
       continue
@@ -693,25 +722,63 @@ export function buildGeotimeNavbox(
 
     if (!r.epoch) {
       const bg = r.period.color ?? r.era.color ?? "#f5f5f5"
-      cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      cells.push(el("td", { className: hasStage ? ["geotime-tbd", "geotime-epoch"] : ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      if (hasStage) {
+        cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      }
     } else {
-      cells.push(tdNode(r.epoch, fromSlug, { current, ancestors, fallbackBg: r.period.color ?? r.era.color, allSlugs }))
+      if (!prev || prev.epoch !== r.epoch) {
+        let epochSpan = 1
+        while (i + epochSpan < selectedRows.length && selectedRows[i + epochSpan].epoch === r.epoch) {
+          epochSpan++
+        }
+        cells.push(
+          tdNode(r.epoch, fromSlug, {
+            rowSpan: epochSpan,
+            current,
+            ancestors,
+            fallbackBg: r.period.color ?? r.era.color,
+            allSlugs,
+            extraClasses: hasStage ? ["geotime-epoch"] : undefined,
+          }),
+        )
+      }
+      if (hasStage) {
+        if (!r.stage) {
+          const bg = r.epoch.color ?? r.period.color ?? r.era.color ?? "#f5f5f5"
+          cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+        } else {
+          cells.push(
+            tdNode(r.stage, fromSlug, {
+              current,
+              ancestors,
+              fallbackBg: r.epoch.color ?? r.period.color ?? r.era.color,
+              allSlugs,
+            }),
+          )
+        }
+      }
     }
     rows.push(el("tr", {}, cells))
     i++
   }
 
   if (nextNeighbor) {
-    rows.push(buildNeighborPeriodRow(nextNeighbor, fromSlug, allSlugs))
+    rows.push(buildNeighborPeriodRow(nextNeighbor, fromSlug, allSlugs, hasStage))
   }
 
+  const colNodes: Element[] = [
+    el("col", { style: "width:1.45rem;" }),
+    el("col", { style: "width:3.6rem;" }),
+  ]
+  if (hasStage) {
+    colNodes.push(el("col", { style: "width:3.6rem;" }))
+  }
+  colNodes.push(el("col", {}))
+
   return el("div", { className: ["geotime-navbox", "geotime-table-wrap"] }, [
-    el("table", { className: ["geotime-navbox-table"] }, [
-      el("colgroup", {}, [
-        el("col", { style: "width:1.85rem;" }),
-        el("col", { style: "width:4.5rem;" }),
-        el("col", {}),
-      ]),
+    el("table", { className: hasStage ? ["geotime-navbox-table", "has-stage"] : ["geotime-navbox-table"] }, [
+      el("colgroup", {}, colNodes),
       el("tbody", {}, rows),
     ]),
   ])
@@ -719,82 +786,99 @@ export function buildGeotimeNavbox(
 
 export function buildGeologyFullTable(fromSlug?: string, allSlugs: string[] = []): Element {
   const ds = loadGeologyDataset()
+  const allRows = flattenNavRows(ds.roots)
+  const hasStage = allRows.some((r) => r.stage !== null)
   const rows: Element[] = []
 
-  for (const eon of ds.roots) {
-    const eonRows = countNavRows(eon)
-    const eonBg = eon.color ?? "#f5f5f5"
-    if (eon.children.length === 0) {
-      const bg = eon.color ?? "#f5f5f5"
-      rows.push(
-        el("tr", {}, [
-          el("td", { className: ["geotime-v"], style: `background-color:${bg};` }, [geoLinkEl(eon, fromSlug, allSlugs)]),
-          el("td", { className: ["geotime-tbd", "geotime-v"], style: `background-color:${bg};` }, [txt("-")]),
-          el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${bg};` }, [txt("-")]),
-          el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]),
-        ]),
-      )
+  let i = 0
+  while (i < allRows.length) {
+    const r = allRows[i]
+    const prev = i > 0 ? allRows[i - 1] : null
+    const cells: Element[] = []
+    const eonBg = r.root.color ?? "#f5f5f5"
+
+    if (!prev || prev.root !== r.root) {
+      let rootSpan = 1
+      while (i + rootSpan < allRows.length && allRows[i + rootSpan].root === r.root) rootSpan++
+      cells.push(el("td", { rowSpan: rootSpan, className: ["geotime-v"], style: `background-color:${eonBg};` }, [geoLinkEl(r.root, fromSlug, allSlugs)]))
+    }
+
+    if (!r.era) {
+      cells.push(el("td", { className: ["geotime-tbd", "geotime-v"], style: `background-color:${eonBg};` }, [txt("-")]))
+      cells.push(el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${eonBg};` }, [txt("-")]))
+      cells.push(el("td", { className: hasStage ? ["geotime-tbd", "geotime-epoch"] : ["geotime-tbd"], style: `background-color:${eonBg};` }, [txt("-")]))
+      if (hasStage) cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${eonBg};` }, [txt("-")]))
+      rows.push(el("tr", {}, cells))
+      i++
       continue
     }
 
-    let eonPlaced = false
-    for (const era of eon.children) {
-      const eraRows = countNavRows(era)
-      const eraBg = era.color ?? eonBg
-      let eraPlaced = false
-      for (const period of era.children) {
-        const periodBg = period.color ?? eraBg
-        const periodRows = Math.max(1, period.children.length)
-        if (period.children.length === 0) {
-          const cells: Element[] = []
-          if (!eonPlaced) {
-            cells.push(el("td", { rowSpan: eonRows, className: ["geotime-v"], style: `background-color:${eonBg};` }, [geoLinkEl(eon, fromSlug, allSlugs)]))
-            eonPlaced = true
-          }
-          if (!eraPlaced) {
-            cells.push(el("td", { rowSpan: eraRows, className: ["geotime-v"], style: `background-color:${eraBg};` }, [geoLinkEl(era, fromSlug, allSlugs)]))
-            eraPlaced = true
-          }
-          cells.push(el("td", { className: ["geotime-period"], style: `background-color:${periodBg};` }, [geoLinkEl(period, fromSlug, allSlugs)]))
-          cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${periodBg};` }, [txt("-")]))
-          rows.push(el("tr", {}, cells))
-        } else {
-          let periodPlaced = false
-          for (const epoch of period.children) {
-            const epochBg = epoch.color ?? periodBg
-            const cells: Element[] = []
-            if (!eonPlaced) {
-              cells.push(el("td", { rowSpan: eonRows, className: ["geotime-v"], style: `background-color:${eonBg};` }, [geoLinkEl(eon, fromSlug, allSlugs)]))
-              eonPlaced = true
-            }
-            if (!eraPlaced) {
-              cells.push(el("td", { rowSpan: eraRows, className: ["geotime-v"], style: `background-color:${eraBg};` }, [geoLinkEl(era, fromSlug, allSlugs)]))
-              eraPlaced = true
-            }
-            if (!periodPlaced) {
-              cells.push(
-                el("td", { rowSpan: periodRows, className: ["geotime-period"], style: `background-color:${periodBg};` }, [geoLinkEl(period, fromSlug, allSlugs)]),
-              )
-              periodPlaced = true
-            }
-            cells.push(el("td", { style: `background-color:${epochBg};` }, [geoLinkEl(epoch, fromSlug, allSlugs)]))
-            rows.push(el("tr", {}, cells))
-          }
-        }
+    const eraBg = r.era.color ?? eonBg
+    if (!prev || prev.era !== r.era) {
+      let eraSpan = 1
+      while (i + eraSpan < allRows.length && allRows[i + eraSpan].era === r.era) eraSpan++
+      cells.push(el("td", { rowSpan: eraSpan, className: ["geotime-v"], style: `background-color:${eraBg};` }, [geoLinkEl(r.era, fromSlug, allSlugs)]))
+    }
+
+    if (!r.period) {
+      cells.push(el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${eraBg};` }, [txt("-")]))
+      cells.push(el("td", { className: hasStage ? ["geotime-tbd", "geotime-epoch"] : ["geotime-tbd"], style: `background-color:${eraBg};` }, [txt("-")]))
+      if (hasStage) cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${eraBg};` }, [txt("-")]))
+      rows.push(el("tr", {}, cells))
+      i++
+      continue
+    }
+
+    const periodBg = r.period.color ?? eraBg
+    if (!prev || prev.period !== r.period) {
+      let periodSpan = 1
+      while (i + periodSpan < allRows.length && allRows[i + periodSpan].period === r.period) periodSpan++
+      cells.push(el("td", { rowSpan: periodSpan, className: ["geotime-period"], style: `background-color:${periodBg};` }, [geoLinkEl(r.period, fromSlug, allSlugs)]))
+    }
+
+    if (!r.epoch) {
+      cells.push(el("td", { className: hasStage ? ["geotime-tbd", "geotime-epoch"] : ["geotime-tbd"], style: `background-color:${periodBg};` }, [txt("-")]))
+      if (hasStage) cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${periodBg};` }, [txt("-")]))
+      rows.push(el("tr", {}, cells))
+      i++
+      continue
+    }
+
+    const epochBg = r.epoch.color ?? periodBg
+    if (!prev || prev.epoch !== r.epoch) {
+      let epochSpan = 1
+      while (i + epochSpan < allRows.length && allRows[i + epochSpan].epoch === r.epoch) epochSpan++
+      cells.push(
+        el("td", { rowSpan: epochSpan, className: hasStage ? ["geotime-epoch"] : undefined, style: `background-color:${epochBg};` }, [
+          geoLinkEl(r.epoch, fromSlug, allSlugs),
+        ]),
+      )
+    }
+
+    if (hasStage) {
+      if (!r.stage) {
+        cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${epochBg};` }, [txt("-")]))
+      } else {
+        const stageBg = r.stage.color ?? epochBg
+        cells.push(el("td", { style: `background-color:${stageBg};` }, [geoLinkEl(r.stage, fromSlug, allSlugs)]))
       }
     }
+
+    rows.push(el("tr", {}, cells))
+    i++
   }
 
+  const headerCells: Element[] = [
+    el("th", {}, [txt("宙")]),
+    el("th", {}, [txt("代")]),
+    el("th", {}, [txt("紀")]),
+    el("th", {}, [txt("世")]),
+  ]
+  if (hasStage) headerCells.push(el("th", {}, [txt("期")]))
+
   return el("div", { className: ["geotime-table-wrap"] }, [
-    el("table", { className: ["geotime-full-table"] }, [
-      el("thead", {}, [
-        el("tr", {}, [
-          el("th", {}, [txt("宙")]),
-          el("th", {}, [txt("代")]),
-          el("th", {}, [txt("紀")]),
-          el("th", {}, [txt("世")]),
-        ]),
-      ]),
+    el("table", { className: hasStage ? ["geotime-full-table", "has-stage"] : ["geotime-full-table"] }, [
+      el("thead", {}, [el("tr", {}, headerCells)]),
       el("tbody", {}, rows),
     ]),
   ])
