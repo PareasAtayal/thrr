@@ -1186,6 +1186,7 @@ a.external.external-link {
 .geotime-navbox-table,
 .geotime-full-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
   font-size: 0.88rem;
   line-height: 1.4;
@@ -1229,19 +1230,33 @@ a.external.external-link {
     font-style: italic;
   }
 
-  // 宙、代、前寒武紀改用直排文字並收窄欄寬；紀欄也適度收窄
+  // 宙、代、前寒武紀改用直排文字並收窄欄寬；紀欄也適度收窄，其餘寬度留給世欄
   & td.geotime-v {
-    writing-mode: vertical-rl;
-    text-orientation: upright;
-    letter-spacing: 0.12em;
-    padding: 0.45rem 0.25rem;
-    width: 1.9rem;
-    min-width: 1.9rem;
+    padding: 0.4rem 0.1rem;
+    width: 1.85rem;
+    min-width: 1.85rem;
+    max-width: 1.85rem;
+    text-align: center;
+    vertical-align: middle;
+    box-sizing: border-box;
+
+    & > a {
+      display: inline-block;
+      writing-mode: vertical-rl;
+      text-orientation: upright;
+      letter-spacing: 0.08em;
+      line-height: 1.05;
+      vertical-align: middle;
+      margin: 0 auto;
+    }
   }
 
   & td.geotime-period {
-    padding: 0.3rem 0.4rem;
+    padding: 0.3rem 0.35rem;
     width: 4.5rem;
+    min-width: 4.5rem;
+    max-width: 4.5rem;
+    box-sizing: border-box;
   }
 
   // 單一紀上下方附帶的相鄰紀條（參考維基百科地質時間表）
@@ -1253,6 +1268,17 @@ a.external.external-link {
     padding: 0.3rem 0.6rem;
     font-weight: $semiBoldWeight;
     text-align: center;
+  }
+
+  & thead th:nth-child(1),
+  & thead th:nth-child(2) {
+    width: 1.85rem;
+    padding: 0.35rem 0.1rem;
+  }
+
+  & thead th:nth-child(3) {
+    width: 4.5rem;
+    padding: 0.35rem 0.35rem;
   }
 
   & td.geotime-num {

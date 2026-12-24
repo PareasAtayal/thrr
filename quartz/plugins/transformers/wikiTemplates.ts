@@ -886,7 +886,12 @@ function replaceTemplatesInNode(
         } else if (/^geotime(?:\s*:|$)/i.test(inner)) {
           const colonIdx = inner.indexOf(":")
           const activeName = colonIdx === -1 ? "" : inner.slice(colonIdx + 1).trim()
-          nextChildren.push(buildGeotimeNavbox(activeName, fromSlug, allSlugs))
+          // 不帶參數的 {{geotime}} 顯示完整年代表（含「宙」與表頭）；有指定範圍時維持導航框版面
+          nextChildren.push(
+            activeName
+              ? buildGeotimeNavbox(activeName, fromSlug, allSlugs)
+              : buildGeologyFullTable(fromSlug, allSlugs),
+          )
           insertedBlock = true
         } else {
           const code = inner.trim().toUpperCase()
