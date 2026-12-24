@@ -707,6 +707,11 @@ export function buildGeotimeNavbox(
 
   return el("div", { className: ["geotime-navbox", "geotime-table-wrap"] }, [
     el("table", { className: ["geotime-navbox-table"] }, [
+      el("colgroup", {}, [
+        el("col", { style: "width:1.85rem;" }),
+        el("col", { style: "width:4.5rem;" }),
+        el("col", {}),
+      ]),
       el("tbody", {}, rows),
     ]),
   ])
