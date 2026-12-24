@@ -456,7 +456,9 @@ describe("normalizeRelativeURLs (SPA navigation and popovers)", () => {
     }))
     const matches = (el: (typeof els)[number], selector: string) =>
       selector.split(",").some((part) => {
-        const m = part.trim().match(/^\[(\w+)(\^?)="([^"]*)"\]$/)
+        const bare = part.trim().match(/^\[([\w-]+)\]$/)
+        if (bare) return el.getAttribute(bare[1]) !== null
+        const m = part.trim().match(/^\[([\w-]+)(\^?)="([^"]*)"\]$/)
         if (!m) throw new SyntaxError(`unsupported selector ${part}`)
         const value = el.getAttribute(m[1])
         if (value === null) return false
@@ -505,5 +507,23 @@ describe("normalizeRelativeURLs (SPA navigation and popovers)", () => {
     const { page, els } = fakePage([{ src: "./viewer.html?file=a.pdf#p2" }])
     path.normalizeRelativeURLs(page, "https://garden.example/notes/page")
     assert.deepStrictEqual(els[0].attrs, { src: "/notes/viewer.html?file=a.pdf#p2" })
+  })
+
+  test("rebases relative srcset candidates and data-full-src (SPA + lightbox)", () => {
+    const { page, els } = fakePage([
+      {
+        src: "../../assets/21042499.480w.webp",
+        srcset:
+          "../../assets/21042499.480w.webp 480w, ../../assets/21042499.960w.webp 960w, https://cdn.example/x.webp 1600w",
+        "data-full-src": "../../assets/21042499.jpeg",
+      },
+    ])
+    path.normalizeRelativeURLs(page, "https://pareasatayal.github.io/thrr/organism/animalia/哈呼")
+    assert.deepStrictEqual(els[0].attrs, {
+      src: "/thrr/assets/21042499.480w.webp",
+      srcset:
+        "/thrr/assets/21042499.480w.webp 480w, /thrr/assets/21042499.960w.webp 960w, https://cdn.example/x.webp 1600w",
+      "data-full-src": "/thrr/assets/21042499.jpeg",
+    })
   })
 })

@@ -59,6 +59,25 @@ const _rebaseHtmlElement = (el: Element, attr: string, newBase: string | URL) =>
   const rebased = new URL(el.getAttribute(attr)!, newBase)
   el.setAttribute(attr, rebased.pathname + rebased.search + rebased.hash)
 }
+const _rebaseSrcset = (el: Element, newBase: string | URL) => {
+  const raw = el.getAttribute("srcset")
+  if (!raw) return
+  const rebased = raw
+    .split(",")
+    .map((candidate) => {
+      const trimmed = candidate.trim()
+      if (!trimmed) return trimmed
+      const parts = trimmed.split(/\s+/)
+      const url = parts[0]
+      if (url === "" || url.startsWith("./") || url.startsWith("../")) {
+        const resolved = new URL(url, newBase)
+        parts[0] = resolved.pathname + resolved.search + resolved.hash
+      }
+      return parts.join(" ")
+    })
+    .join(", ")
+  el.setAttribute("srcset", rebased)
+}
 export function normalizeRelativeURLs(el: Element | Document, destination: string | URL) {
   el.querySelectorAll('[href=""], [href^="./"], [href^="../"]').forEach((item) => {
     _rebaseHtmlElement(item, "href", destination)
@@ -66,4 +85,12 @@ export function normalizeRelativeURLs(el: Element | Document, destination: strin
   el.querySelectorAll('[src=""], [src^="./"], [src^="../"]').forEach((item) => {
     _rebaseHtmlElement(item, "src", destination)
   })
+  el.querySelectorAll("[srcset]").forEach((item) => {
+    _rebaseSrcset(item, destination)
+  })
+  el.querySelectorAll('[data-full-src=""], [data-full-src^="./"], [data-full-src^="../"]').forEach(
+    (item) => {
+      _rebaseHtmlElement(item, "data-full-src", destination)
+    },
+  )
 }
