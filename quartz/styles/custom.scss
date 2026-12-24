@@ -46,11 +46,11 @@
   line-height: 1.5;
 }
 
-// 次要資訊框：比主要的窄一點
+// 次要資訊框：與主要資訊框同寬；加上 |wide 時改為跟 libbox 一樣佔滿寬度、不浮動
 .callout[data-callout="sub-box"] {
   float: right;
   clear: right;
-  width: 18em;
+  width: 22em;
   margin: 0 0 1rem 1.5rem;
   padding: 0;
   border-radius: 0;
@@ -59,6 +59,12 @@
   color: var(--box-text);
   font-size: 0.875rem;
   line-height: 1.5;
+
+  &[data-callout-metadata~="wide"] {
+    float: none;
+    width: 100%;
+    margin: 0 0 1rem 0;
+  }
 }
 
 // 寬版資訊框（文庫、內文折疊框）：跟隨段落位置、佔滿內文寬度、不浮動
@@ -1149,6 +1155,162 @@ a.external.external-link {
   & a {
     color: blue;
     text-decoration: none;
+
+    &.internal.broken {
+      color: #d73333;
+    }
+  }
+}
+
+// ============================================================
+// 地質年代導航框（{{geotime}} / {{geotime: ...}}）與完整年代表
+// 素淨維基百科風格：滿版寬度、可直接放進其他 box，色塊底色一律配黑字（深色模式亦同）
+// ============================================================
+.geotime-navbox {
+  clear: both;
+  float: none;
+  width: 100%;
+  margin: 0.75rem 0;
+  font-family: var(--bodyFont);
+  box-sizing: border-box;
+}
+
+.geotime-table-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  box-sizing: border-box;
+}
+
+.geotime-navbox-table,
+.geotime-full-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  margin: 0 !important;
+
+  & th,
+  & td {
+    border: 1px solid #a2a9b1;
+    padding: 0.35rem 0.6rem;
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+  }
+
+  & thead th {
+    background-color: #eaecf0;
+    color: #000000;
+    font-weight: $boldWeight;
+  }
+
+  & tbody td {
+    color: #000000;
+
+    & a {
+      color: #000000;
+      font-weight: inherit;
+      text-decoration: none;
+
+      &.internal.broken {
+        color: #b00020;
+      }
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  & td.geotime-tbd {
+    color: #333333;
+    font-style: italic;
+  }
+
+  // 宙、代、前寒武紀改用直排文字並收窄欄寬；紀欄也適度收窄
+  & td.geotime-v {
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 0.12em;
+    padding: 0.45rem 0.25rem;
+    width: 1.9rem;
+    min-width: 1.9rem;
+  }
+
+  & td.geotime-period {
+    padding: 0.3rem 0.4rem;
+    width: 4.5rem;
+  }
+
+  // 單一紀上下方附帶的相鄰紀條（參考維基百科地質時間表）
+  & td.geotime-neighbor-era {
+    padding: 0;
+  }
+
+  & td.geotime-neighbor {
+    padding: 0.3rem 0.6rem;
+    font-weight: $semiBoldWeight;
+    text-align: center;
+  }
+
+  & td.geotime-num {
+    background-color: var(--light);
+    color: var(--dark);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & td.is-current {
+    font-weight: $boldWeight;
+    outline: 2.5px solid #111111;
+    outline-offset: -2.5px;
+    position: relative;
+    z-index: 2;
+
+    & a {
+      font-weight: $boldWeight;
+    }
+  }
+
+  & td.is-ancestor {
+    box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.38);
+  }
+}
+
+html[saved-theme="dark"] {
+  .geotime-navbox-table,
+  .geotime-full-table {
+    & th,
+    & td {
+      border-color: #54595d;
+    }
+
+    & thead th {
+      background-color: #27272c;
+      color: #ebebec;
+    }
+
+    & tbody td:not(.geotime-num) {
+      color: #000000;
+
+      & a {
+        color: #000000;
+
+        &.internal.broken {
+          color: #b00020;
+        }
+      }
+    }
+
+    & td.geotime-num {
+      background-color: #161618;
+      color: #ebebec;
+
+      &.geotime-tbd {
+        color: #a0a0a8;
+      }
+    }
   }
 }
 

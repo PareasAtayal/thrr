@@ -1,51 +1,21 @@
-// 魅河百科：化石時間條（{{fossil: ... }}）與保育狀況（{{LC}} 等）Quartz 轉換外掛
-// 由原型 fossil-bar.js 與 conservation-status.js 移植而成。
-// 之後改年代表、色塊寬度、顏色或連結，只需改最上方的 FOSSIL_BAR / IUCN 設定物件。
+// 魅河百科：化石時間條（{{fossil: ... }}）、地質年代導航框（{{geotime}} / {{geotime: ...}}）、
+// 年代表完整表格與保育狀況（{{LC}} 等）Quartz 轉換外掛。
+// 地質年代資料統一來自 geologyData.ts 讀取的 content/geography/geology/初曲地質年代表.md。
 
 import type { Root, Element, ElementContent, Text } from "hast"
 import type { QuartzTransformerPlugin } from "../types"
+import {
+  FOSSIL_BAR_CONFIG,
+  GEOLOGY_PAGE_SLUG,
+  loadGeologyDataset,
+  maToBarX,
+  resolveGeoLinkInfo,
+  type GeoNode,
+} from "../geologyData"
 
 // ============================================================
-// 第一部分：化石時間條（初曲年代表）設定與函式
+// 第一部分：化石時間條（從單一資料來源動態計算寬度）
 // ============================================================
-
-export interface FossilPeriod {
-  label: string
-  name: string
-  from: number | null
-  to: number
-  left: number
-  width: number
-  color: string | null
-  url: string
-}
-
-export const FOSSIL_BAR: {
-  width: number
-  height: number
-  periods: FossilPeriod[]
-  minVisible: number
-} = {
-  width: 286,      // 整條寬度（px）
-  height: 23.4,    // 色塊高度（px）
-  // 每一格：標籤、名稱、初曲起點與終點（Ma）、在條上的左端與寬度（px）、顏色、連結
-  // 寬度沿用現有時間條，原則是每格都塞得進標籤文字；不是按時間等比例。
-  periods: [
-    { label: "PreЄ", name: "前寒武紀", from: null, to: 325, left: 0,       width: 47.96,  color: null,               url: "https://zh.wikipedia.org/zh-tw/前寒武紀" },
-    { label: "Є",    name: "寒武紀",   from: 325,  to: 290, left: 47.96,   width: 24.464, color: "rgb(129,170,114)", url: "https://zh.wikipedia.org/zh-tw/寒武紀" },
-    { label: "O",    name: "奧陶紀",   from: 290,  to: 270, left: 72.424,  width: 18.304, color: "rgb(0,169,138)",   url: "https://zh.wikipedia.org/zh-tw/奧陶紀" },
-    { label: "S",    name: "志留紀",   from: 270,  to: 250, left: 90.728,  width: 10.824, color: "rgb(166,223,197)", url: "https://zh.wikipedia.org/zh-tw/志留紀" },
-    { label: "D",    name: "泥盆紀",   from: 250,  to: 216, left: 101.552, width: 26.532, color: "rgb(221,150,81)",  url: "https://zh.wikipedia.org/zh-tw/泥盆紀" },
-    { label: "C",    name: "石炭紀",   from: 216,  to: 166, left: 128.084, width: 26.4,   color: "rgb(63,174,173)",  url: "https://zh.wikipedia.org/zh-tw/石炭紀" },
-    { label: "P",    name: "二疊紀",   from: 166,  to: 135, left: 154.484, width: 20.679, color: "rgb(247,88,60)",   url: "https://zh.wikipedia.org/zh-tw/二疊紀" },
-    { label: "T",    name: "三疊紀",   from: 135,  to: 110, left: 175.163, width: 22.265, color: "rgb(153,78,150)",  url: "https://zh.wikipedia.org/zh-tw/三疊紀" },
-    { label: "J",    name: "侏羅紀",   from: 110,  to: 71,  left: 197.428, width: 24.772, color: "rgb(0,187,231)",   url: "https://zh.wikipedia.org/zh-tw/侏羅紀" },
-    { label: "K",    name: "白堊紀",   from: 71,   to: 28,  left: 222.2,   width: 34.76,  color: "rgb(111,200,107)", url: "https://zh.wikipedia.org/zh-tw/白堊紀" },
-    { label: "Pg",   name: "古近紀",   from: 28,   to: 9,   left: 256.96,  width: 18.907, color: "rgb(254,161,99)",  url: "https://zh.wikipedia.org/zh-tw/古近紀" },
-    { label: "N",    name: "新近紀",   from: 9,    to: 0,   left: 275.867, width: 10.133, color: "rgb(254,221,45)",  url: "https://zh.wikipedia.org/zh-tw/新近紀" },
-  ],
-  minVisible: 2,   // 確定範圍窄於這個寬度（px）時，改畫 ▼
-}
 
 export interface ParsedFossil {
   unsure: [number, number][]
@@ -53,18 +23,13 @@ export interface ParsedFossil {
   points: number[]
 }
 
+// 供外部參考或相容匯出：實際寬度與顏色皆由資料檔動態產生
+export const FOSSIL_BAR = FOSSIL_BAR_CONFIG
+
 // 年代（Ma）→ 條上的位置（px）
 export function maToX(ma: number): number {
-  const ps = FOSSIL_BAR.periods
-  if (ma >= (ps[1].from ?? 325)) return 0
-  if (ma <= 0) return FOSSIL_BAR.width
-  for (const p of ps) {
-    if (p.from === null) continue
-    if (ma <= p.from && ma >= p.to) {
-      return p.left + ((p.from - ma) / (p.from - p.to)) * p.width
-    }
-  }
-  return FOSSIL_BAR.width
+  const ds = loadGeologyDataset()
+  return maToBarX(ma, ds.fossilPeriods)
 }
 
 // 解析 {{fossil: 不確定 / 確定 / 單點 }}
@@ -159,33 +124,48 @@ function fmt(n: number): string {
   return n.toFixed(3)
 }
 
-function buildFossilBarNode(data: ParsedFossil): Element {
-  const W = FOSSIL_BAR.width
-  const H = FOSSIL_BAR.height
+function buildFossilBarNode(
+  data: ParsedFossil,
+  fromSlug?: string,
+  allSlugs: string[] = [],
+): Element {
+  const ds = loadGeologyDataset()
+  const periods = ds.fossilPeriods
+  const W = FOSSIL_BAR_CONFIG.width
+  const H = FOSSIL_BAR_CONFIG.height
 
-  const cells: Element[] = FOSSIL_BAR.periods.map((p) => {
-    const bg = p.color
-      ? `background-color:${p.color};`
-      : `background-image:linear-gradient(to right, rgba(255,255,255,1), rgba(254,217,106,1) 85%);`
+  const cells: Element[] = periods.map((p) => {
+    const bg = p.isPrecambrian || !p.color
+      ? `background-image:linear-gradient(to right, rgba(255,255,255,1), rgba(254,217,106,1) 85%);`
+      : `background-color:${p.color};`
     const range = p.from === null ? `${p.to} Ma 以前` : `${p.from}–${p.to} Ma`
-    const align = p.color
-      ? "text-align:center;"
-      : "text-align:left;padding-left:5px;box-sizing:border-box;"
+    const align = p.isPrecambrian
+      ? "text-align:left;padding-left:5px;box-sizing:border-box;"
+      : "text-align:center;"
+    const linkInfo = resolveGeoLinkInfo(p.name, p.link, fromSlug, allSlugs)
+    const aProps: Record<string, unknown> = {
+      href: linkInfo.href,
+      style: "text-decoration:none;",
+    }
+    if (linkInfo.isInternal) {
+      aProps.className = linkInfo.isBroken ? ["internal", "broken"] : ["internal"]
+      if (linkInfo.slug) aProps["data-slug"] = linkInfo.slug
+    }
     return el(
       "div",
       {
         title: `${p.name} ${range}`,
         style: `position:absolute;height:100%;left:${fmt(p.left)}px;width:${fmt(p.width)}px;${bg}${align}`,
       },
-      [el("a", { href: p.url, style: "color:blue;text-decoration:none;" }, [txt(p.label)])],
+      [el("a", aProps, [txt(p.abbr)])],
     )
   })
 
   const bars: Element[] = []
   for (const [a, b] of data.unsure) {
-    const x1 = maToX(a)
-    const x2 = maToX(b)
-    const w = Math.max(x2 - x1, FOSSIL_BAR.minVisible)
+    const x1 = maToBarX(a, periods)
+    const x2 = maToBarX(b, periods)
+    const w = Math.max(x2 - x1, FOSSIL_BAR_CONFIG.minVisible)
     bars.push(
       el("div", {
         title: `不確定：${a}–${b} Ma`,
@@ -196,9 +176,9 @@ function buildFossilBarNode(data: ParsedFossil): Element {
 
   const arrows: { x: number; title: string }[] = []
   for (const [a, b] of data.sure) {
-    const x1 = maToX(a)
-    const x2 = maToX(b)
-    if (x2 - x1 < FOSSIL_BAR.minVisible) {
+    const x1 = maToBarX(a, periods)
+    const x2 = maToBarX(b, periods)
+    if (x2 - x1 < FOSSIL_BAR_CONFIG.minVisible) {
       arrows.push({ x: (x1 + x2) / 2, title: `${a}–${b} Ma` })
       continue
     }
@@ -215,7 +195,7 @@ function buildFossilBarNode(data: ParsedFossil): Element {
     )
   }
   for (const p of data.points) {
-    arrows.push({ x: maToX(p), title: `${p} Ma` })
+    arrows.push({ x: maToBarX(p, periods), title: `${p} Ma` })
   }
 
   const arrowNodes: Element[] = arrows.map((a) =>
@@ -449,13 +429,421 @@ function buildConservationErrorNode(): Element {
 }
 
 // ============================================================
-// HAST 轉換外掛：跳過 <pre> / <code>，於原位置輸出化石時間條與保育狀況
+// 第二部分：地質年代導航框（{{geotime}} / {{geotime: 白堊紀}}）與完整年代表
 // ============================================================
 
-const TEMPLATE_RE = /\{\{\s*(fossil\s*:[^}]*|[A-Za-z]{2})\s*\}\}/g
+function geoLinkEl(node: GeoNode, fromSlug?: string, allSlugs: string[] = []): Element {
+  const info = resolveGeoLinkInfo(node.name, node.link, fromSlug, allSlugs)
+  const props: Record<string, unknown> = { href: info.href }
+  if (info.isInternal) {
+    props.className = info.isBroken ? ["internal", "broken"] : ["internal"]
+    if (info.slug) props["data-slug"] = info.slug
+  }
+  return el("a", props, [txt(node.name)])
+}
+
+function getAncestors(node: GeoNode | null): Set<GeoNode> {
+  const set = new Set<GeoNode>()
+  let cur = node?.parent ?? null
+  while (cur) {
+    set.add(cur)
+    cur = cur.parent
+  }
+  return set
+}
+
+function countNavRows(node: GeoNode): number {
+  // 表格目前只排到「世」（level 3），避免未來在「世」底下新增「期」時 rowspan 算錯
+  if (node.level >= 3 || node.children.length === 0) return 1
+  return node.children.reduce((acc, ch) => acc + countNavRows(ch), 0)
+}
+
+function cellHighlightClasses(node: GeoNode, current: GeoNode | null, ancestors: Set<GeoNode>): string[] {
+  const cls: string[] = []
+  if (current && node === current) cls.push("is-current")
+  else if (ancestors.has(node)) cls.push("is-ancestor")
+  return cls
+}
+
+function tdNode(
+  node: GeoNode,
+  fromSlug: string | undefined,
+  opts: {
+    rowSpan?: number
+    colSpan?: number
+    current: GeoNode | null
+    ancestors: Set<GeoNode>
+    fallbackBg?: string
+    allSlugs?: string[]
+    extraClasses?: string[]
+  },
+): Element {
+  const cls = [...cellHighlightClasses(node, opts.current, opts.ancestors), ...(opts.extraClasses ?? [])]
+  const bg = node.color ?? opts.fallbackBg ?? "#f5f5f5"
+  const props: Record<string, unknown> = {
+    style: `background-color:${bg};`,
+  }
+  if (cls.length > 0) props.className = cls
+  if (opts.rowSpan && opts.rowSpan > 1) props.rowSpan = opts.rowSpan
+  if (opts.colSpan && opts.colSpan > 1) props.colSpan = opts.colSpan
+  return el("td", props, [geoLinkEl(node, fromSlug, opts.allSlugs)])
+}
+
+interface NavLeafRow {
+  root: GeoNode
+  era: GeoNode | null
+  period: GeoNode | null
+  epoch: GeoNode | null
+}
+
+function rowMatchesNode(row: NavLeafRow, target: GeoNode): boolean {
+  return row.root === target || row.era === target || row.period === target || row.epoch === target
+}
+
+function flattenNavRows(roots: GeoNode[]): NavLeafRow[] {
+  const out: NavLeafRow[] = []
+  for (const root of roots) {
+    if (root.children.length === 0) {
+      out.push({ root, era: null, period: null, epoch: null })
+      continue
+    }
+    for (const era of root.children) {
+      if (era.children.length === 0) {
+        out.push({ root, era, period: null, epoch: null })
+        continue
+      }
+      for (const period of era.children) {
+        if (period.children.length === 0) {
+          out.push({ root, era, period, epoch: null })
+          continue
+        }
+        for (const epoch of period.children) {
+          out.push({ root, era, period, epoch })
+        }
+      }
+    }
+  }
+  return out
+}
+
+function collectOrderedPeriods(roots: GeoNode[]): GeoNode[] {
+  const out: GeoNode[] = []
+  for (const root of roots) {
+    if (root.children.length === 0) {
+      out.push(root)
+      continue
+    }
+    for (const era of root.children) {
+      if (era.children.length === 0) continue
+      for (const period of era.children) {
+        out.push(period)
+      }
+    }
+  }
+  return out
+}
+
+function buildNeighborPeriodRow(node: GeoNode, fromSlug?: string, allSlugs: string[] = []): Element {
+  const eraColor = node.parent?.color ?? node.color ?? "#f5f5f5"
+  const periodColor = node.color ?? eraColor
+  return el("tr", { className: ["geotime-neighbor-row"] }, [
+    el("td", {
+      className: ["geotime-v", "geotime-neighbor-era"],
+      style: `background-color:${eraColor};`,
+      title: node.parent?.name,
+    }, []),
+    el("td", {
+      colSpan: 2,
+      className: ["geotime-neighbor"],
+      style: `background-color:${periodColor};`,
+    }, [geoLinkEl(node, fromSlug, allSlugs)]),
+  ])
+}
+
+// 支援語法：
+//   {{geotime}}                       → 完整表格
+//   {{geotime: 白堊紀}}               → 只顯示白堊紀（含所屬代／紀與子層世），上下各附相鄰的紀
+//   {{geotime: 侏羅紀-新近紀}}         → 只顯示指定區間（順序不限）
+//   {{geotime: 侏羅紀-新近紀|白堊紀}}  → 顯示區間並標亮指定時代
+export function buildGeotimeNavbox(
+  activeRaw?: string,
+  fromSlug?: string,
+  allSlugs: string[] = [],
+): Element {
+  const ds = loadGeologyDataset()
+  const raw = activeRaw?.trim() ?? ""
+  const pipeIdx = raw.indexOf("|")
+  const specPart = (pipeIdx === -1 ? raw : raw.slice(0, pipeIdx)).trim()
+  const highlightPart = pipeIdx === -1 ? "" : raw.slice(pipeIdx + 1).trim()
+
+  const allLeafRows = flattenNavRows(ds.roots)
+  let selectedRows = allLeafRows
+  let singlePeriodTarget: GeoNode | null = null
+
+  if (specPart) {
+    const dashParts = specPart.split(/\s*[-–—]\s*/).filter(Boolean)
+    if (dashParts.length === 2) {
+      const aNode = ds.byNameOrAlias.get(dashParts[0]) ?? null
+      const bNode = ds.byNameOrAlias.get(dashParts[1]) ?? null
+      if (!aNode || !bNode) {
+        console.warn(`[Geology] {{geotime: ${raw}}} 找不到對應的區間端點（含 aliases）`)
+      } else {
+        let minIdx = allLeafRows.length
+        let maxIdx = -1
+        for (let i = 0; i < allLeafRows.length; i++) {
+          if (rowMatchesNode(allLeafRows[i], aNode) || rowMatchesNode(allLeafRows[i], bNode)) {
+            if (i < minIdx) minIdx = i
+            if (i > maxIdx) maxIdx = i
+          }
+        }
+        if (maxIdx >= minIdx) {
+          selectedRows = allLeafRows.slice(minIdx, maxIdx + 1)
+        }
+      }
+    } else if (dashParts.length === 1) {
+      const target = ds.byNameOrAlias.get(dashParts[0]) ?? null
+      if (!target) {
+        console.warn(`[Geology] {{geotime: ${raw}}} 找不到對應的地質年代（含 aliases）`)
+      } else {
+        selectedRows = allLeafRows.filter((r) => rowMatchesNode(r, target))
+        if (target.level === 2 || (target.level === 0 && target.children.length === 0)) {
+          singlePeriodTarget = target
+        }
+      }
+    } else {
+      console.warn(`[Geology] {{geotime: ${raw}}} 格式無法辨識`)
+    }
+  }
+
+  const current = highlightPart ? ds.byNameOrAlias.get(highlightPart) ?? null : null
+  if (highlightPart && !current) {
+    console.warn(`[Geology] {{geotime: ${raw}}} 找不到標亮對象「${highlightPart}」（含 aliases）`)
+  }
+  const ancestors = getAncestors(current)
+
+  // 動態計算目前區間內每層的 rowspan，確保任何範圍裁切都對齊
+  const rows: Element[] = []
+
+  // 單一指定「紀」時，上下各加一條相鄰的紀（參考維基百科地質時間表）
+  let prevNeighbor: GeoNode | null = null
+  let nextNeighbor: GeoNode | null = null
+  if (singlePeriodTarget) {
+    const orderedPeriods = collectOrderedPeriods(ds.roots)
+    const idx = orderedPeriods.indexOf(singlePeriodTarget)
+    if (idx > 0) prevNeighbor = orderedPeriods[idx - 1]
+    if (idx >= 0 && idx < orderedPeriods.length - 1) nextNeighbor = orderedPeriods[idx + 1]
+  }
+  if (prevNeighbor) {
+    rows.push(buildNeighborPeriodRow(prevNeighbor, fromSlug, allSlugs))
+  }
+
+  let i = 0
+  while (i < selectedRows.length) {
+    const r = selectedRows[i]
+    if (!r.era) {
+      // 前寒武紀等頂層無細分項目：紀、世欄分別顯示「-」
+      const cls = [...cellHighlightClasses(r.root, current, ancestors), "geotime-v"]
+      const bg = r.root.color ?? "#f5f5f5"
+      rows.push(
+        el("tr", {}, [
+          el("td", { className: cls, style: `background-color:${bg};` }, [geoLinkEl(r.root, fromSlug, allSlugs)]),
+          el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${bg};` }, [txt("-")]),
+          el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]),
+        ]),
+      )
+      i++
+      continue
+    }
+
+    const cells: Element[] = []
+    const prev = i > 0 ? selectedRows[i - 1] : null
+    if (!prev || prev.era !== r.era) {
+      let eraSpan = 1
+      while (i + eraSpan < selectedRows.length && selectedRows[i + eraSpan].era === r.era) {
+        eraSpan++
+      }
+      cells.push(tdNode(r.era, fromSlug, { rowSpan: eraSpan, current, ancestors, allSlugs, extraClasses: ["geotime-v"] }))
+    }
+
+    if (!r.period) {
+      const bg = r.era.color ?? "#f5f5f5"
+      cells.push(el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${bg};` }, [txt("-")]))
+      cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+      rows.push(el("tr", {}, cells))
+      i++
+      continue
+    }
+
+    if (!prev || prev.period !== r.period) {
+      let periodSpan = 1
+      while (i + periodSpan < selectedRows.length && selectedRows[i + periodSpan].period === r.period) {
+        periodSpan++
+      }
+      cells.push(
+        tdNode(r.period, fromSlug, {
+          rowSpan: periodSpan,
+          current,
+          ancestors,
+          fallbackBg: r.era.color,
+          allSlugs,
+          extraClasses: ["geotime-period"],
+        }),
+      )
+    }
+
+    if (!r.epoch) {
+      const bg = r.period.color ?? r.era.color ?? "#f5f5f5"
+      cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]))
+    } else {
+      cells.push(tdNode(r.epoch, fromSlug, { current, ancestors, fallbackBg: r.period.color ?? r.era.color, allSlugs }))
+    }
+    rows.push(el("tr", {}, cells))
+    i++
+  }
+
+  if (nextNeighbor) {
+    rows.push(buildNeighborPeriodRow(nextNeighbor, fromSlug, allSlugs))
+  }
+
+  return el("div", { className: ["geotime-navbox", "geotime-table-wrap"] }, [
+    el("table", { className: ["geotime-navbox-table"] }, [
+      el("tbody", {}, rows),
+    ]),
+  ])
+}
+
+export function buildGeologyFullTable(fromSlug?: string, allSlugs: string[] = []): Element {
+  const ds = loadGeologyDataset()
+  const rows: Element[] = []
+
+  for (const eon of ds.roots) {
+    const eonRows = countNavRows(eon)
+    const eonBg = eon.color ?? "#f5f5f5"
+    if (eon.children.length === 0) {
+      const bg = eon.color ?? "#f5f5f5"
+      rows.push(
+        el("tr", {}, [
+          el("td", { className: ["geotime-v"], style: `background-color:${bg};` }, [geoLinkEl(eon, fromSlug, allSlugs)]),
+          el("td", { className: ["geotime-tbd", "geotime-v"], style: `background-color:${bg};` }, [txt("-")]),
+          el("td", { className: ["geotime-tbd", "geotime-period"], style: `background-color:${bg};` }, [txt("-")]),
+          el("td", { className: ["geotime-tbd"], style: `background-color:${bg};` }, [txt("-")]),
+        ]),
+      )
+      continue
+    }
+
+    let eonPlaced = false
+    for (const era of eon.children) {
+      const eraRows = countNavRows(era)
+      const eraBg = era.color ?? eonBg
+      let eraPlaced = false
+      for (const period of era.children) {
+        const periodBg = period.color ?? eraBg
+        const periodRows = Math.max(1, period.children.length)
+        if (period.children.length === 0) {
+          const cells: Element[] = []
+          if (!eonPlaced) {
+            cells.push(el("td", { rowSpan: eonRows, className: ["geotime-v"], style: `background-color:${eonBg};` }, [geoLinkEl(eon, fromSlug, allSlugs)]))
+            eonPlaced = true
+          }
+          if (!eraPlaced) {
+            cells.push(el("td", { rowSpan: eraRows, className: ["geotime-v"], style: `background-color:${eraBg};` }, [geoLinkEl(era, fromSlug, allSlugs)]))
+            eraPlaced = true
+          }
+          cells.push(el("td", { className: ["geotime-period"], style: `background-color:${periodBg};` }, [geoLinkEl(period, fromSlug, allSlugs)]))
+          cells.push(el("td", { className: ["geotime-tbd"], style: `background-color:${periodBg};` }, [txt("-")]))
+          rows.push(el("tr", {}, cells))
+        } else {
+          let periodPlaced = false
+          for (const epoch of period.children) {
+            const epochBg = epoch.color ?? periodBg
+            const cells: Element[] = []
+            if (!eonPlaced) {
+              cells.push(el("td", { rowSpan: eonRows, className: ["geotime-v"], style: `background-color:${eonBg};` }, [geoLinkEl(eon, fromSlug, allSlugs)]))
+              eonPlaced = true
+            }
+            if (!eraPlaced) {
+              cells.push(el("td", { rowSpan: eraRows, className: ["geotime-v"], style: `background-color:${eraBg};` }, [geoLinkEl(era, fromSlug, allSlugs)]))
+              eraPlaced = true
+            }
+            if (!periodPlaced) {
+              cells.push(
+                el("td", { rowSpan: periodRows, className: ["geotime-period"], style: `background-color:${periodBg};` }, [geoLinkEl(period, fromSlug, allSlugs)]),
+              )
+              periodPlaced = true
+            }
+            cells.push(el("td", { style: `background-color:${epochBg};` }, [geoLinkEl(epoch, fromSlug, allSlugs)]))
+            rows.push(el("tr", {}, cells))
+          }
+        }
+      }
+    }
+  }
+
+  return el("div", { className: ["geotime-table-wrap"] }, [
+    el("table", { className: ["geotime-full-table"] }, [
+      el("thead", {}, [
+        el("tr", {}, [
+          el("th", {}, [txt("宙")]),
+          el("th", {}, [txt("代")]),
+          el("th", {}, [txt("紀")]),
+          el("th", {}, [txt("世")]),
+        ]),
+      ]),
+      el("tbody", {}, rows),
+    ]),
+  ])
+}
+
+function isYamlCodeBlock(node: Element): boolean {
+  if (node.tagName === "pre") {
+    return node.children.some((c) => {
+      if (c.type !== "element" || c.tagName !== "code") return false
+      const props = c.properties ?? {}
+      const lang = String(props.dataLanguage ?? props["data-language"] ?? "").toLowerCase()
+      const classes = ([] as unknown[]).concat(props.className ?? []).map(String)
+      return lang === "yaml" || lang === "yml" || classes.includes("language-yaml") || classes.includes("language-yml")
+    })
+  }
+  if (node.tagName === "figure") {
+    const props = node.properties ?? {}
+    if ("dataRehypePrettyCodeFigure" in props || "data-rehype-pretty-code-figure" in props) {
+      return node.children.some((c) => c.type === "element" && isYamlCodeBlock(c))
+    }
+  }
+  return false
+}
+
+function replaceFirstYamlBlockWithTable(
+  node: Element | Root,
+  fromSlug: string,
+  allSlugs: string[] = [],
+): boolean {
+  if (!("children" in node)) return false
+  for (let i = 0; i < node.children.length; i++) {
+    const child = node.children[i]
+    if (child.type !== "element") continue
+    if (isYamlCodeBlock(child)) {
+      node.children[i] = buildGeologyFullTable(fromSlug, allSlugs)
+      return true
+    }
+    if (replaceFirstYamlBlockWithTable(child, fromSlug, allSlugs)) return true
+  }
+  return false
+}
+
+// ============================================================
+// HAST 轉換外掛：跳過 <pre> / <code>，於原位置輸出化石時間條、地質年代導航框與保育狀況
+// ============================================================
+
+const TEMPLATE_RE = /\{\{\s*(fossil\s*:[^}]*|geotime(?:\s*:[^}]*)?|[A-Za-z]{2})\s*\}\}/g
 const SKIP_TAGS = new Set(["pre", "code", "script", "style"])
 
-function replaceTemplatesInNode(node: Element | Root): void {
+function replaceTemplatesInNode(
+  node: Element | Root,
+  fromSlug?: string,
+  allSlugs: string[] = [],
+): void {
   if (!("children" in node)) return
   const nextChildren: ElementContent[] = []
 
@@ -467,7 +855,7 @@ function replaceTemplatesInNode(node: Element | Root): void {
         nextChildren.push(child)
         continue
       }
-      replaceTemplatesInNode(child)
+      replaceTemplatesInNode(child, fromSlug, allSlugs)
       nextChildren.push(child)
       continue
     }
@@ -490,11 +878,16 @@ function replaceTemplatesInNode(node: Element | Root): void {
         if (/^fossil\s*:/i.test(inner)) {
           const parsed = parseFossil(raw)
           if (parsed) {
-            nextChildren.push(buildFossilBarNode(parsed))
+            nextChildren.push(buildFossilBarNode(parsed, fromSlug, allSlugs))
             insertedBlock = true
           } else {
             nextChildren.push(buildFossilErrorNode())
           }
+        } else if (/^geotime(?:\s*:|$)/i.test(inner)) {
+          const colonIdx = inner.indexOf(":")
+          const activeName = colonIdx === -1 ? "" : inner.slice(colonIdx + 1).trim()
+          nextChildren.push(buildGeotimeNavbox(activeName, fromSlug, allSlugs))
+          insertedBlock = true
         } else {
           const code = inner.trim().toUpperCase()
           if (IUCN.codes[code]) {
@@ -624,10 +1017,16 @@ function markLongRuby(root: Root): void {
 export const WikiTemplates: QuartzTransformerPlugin = () => {
   return {
     name: "WikiTemplates",
-    htmlPlugins() {
+    htmlPlugins(ctx) {
+      const allSlugs = (ctx?.allSlugs ?? []).map(String)
       return [
-        () => (tree: Root) => {
-          replaceTemplatesInNode(tree)
+        () => (tree: Root, file) => {
+          const slug = String(file.data.slug ?? "")
+          // 在 初曲地質年代表 條目頁，將第一個 YAML 區塊替換成完整年代表
+          if (slug === GEOLOGY_PAGE_SLUG || slug.endsWith("/初曲地質年代表")) {
+            replaceFirstYamlBlockWithTable(tree, slug, allSlugs)
+          }
+          replaceTemplatesInNode(tree, slug, allSlugs)
           convertFootnotePopoversToPlainText(tree)
           markLongRuby(tree)
         },
