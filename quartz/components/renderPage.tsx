@@ -862,6 +862,35 @@ export function renderPage(
             });
 
             document.addEventListener("nav", closeLightbox);
+
+            // SPA 換頁時，依新頁面主標題動態載入該標題用到的 Noto Serif TC 字型子集（不擋畫面）
+            function ensureTitleSerifSubset() {
+              var h1 = document.querySelector("h1.article-title");
+              if (!h1) return;
+              var raw = (h1.textContent || "").replace(/\s+/g, "");
+              if (!raw) return;
+              var seen = {};
+              var chars = "";
+              for (var i = 0; i < raw.length; i++) {
+                var ch = raw[i];
+                if (!seen[ch]) {
+                  seen[ch] = true;
+                  chars += ch;
+                }
+              }
+              if (!chars) return;
+              var href = "https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&text=" + encodeURIComponent(chars) + "&display=swap";
+              var existing = document.head.querySelectorAll('link[data-title-font="true"]');
+              for (var j = 0; j < existing.length; j++) {
+                if (existing[j].getAttribute("href") === href) return;
+              }
+              var link = document.createElement("link");
+              link.rel = "stylesheet";
+              link.href = href;
+              link.setAttribute("data-title-font", "true");
+              document.head.appendChild(link);
+            }
+            document.addEventListener("nav", ensureTitleSerifSubset);
           })();
           `,
         }}
@@ -878,12 +907,20 @@ export function renderPage(
       : render(doc),
   )
   // Rewrite bundled @quartz-community/tag-page & folder-page zh-TW copy without editing node_modules/
-  // and inject apple-touch-icon right next to the existing favicon link (no extra core file changes).
+  // and inject apple-touch-icon + non-blocking per-page Noto Serif TC subset for h1.article-title.
+  const rawTitleText = String(componentData.fileData.frontmatter?.title ?? cfg.pageTitle ?? "").replace(/\s+/g, "")
+  const titleSubsetChars = Array.from(new Set(Array.from(rawTitleText))).join("")
+  const titleSerifHref = titleSubsetChars
+    ? `https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@700&amp;text=${encodeURIComponent(titleSubsetChars)}&amp;display=swap`
+    : ""
+  const titleSerifTag = titleSerifHref
+    ? `<link rel="preload" as="style" href="${titleSerifHref}" data-title-font="true" onload="this.onload=null;this.rel='stylesheet'"/><noscript><link rel="stylesheet" href="${titleSerifHref}"/></noscript>`
+    : ""
   const localizedHtml = html
     .replace(/(此(?:資料夾|標籤)下有 \d+ )條筆記。/g, "$1個頁面。")
     .replace(
       /(<link rel="icon" href="([^"]*)static\/icon\.png"[^>]*\/>)/,
-      '$1<meta name="theme-color" content="#284b63"/><link rel="apple-touch-icon" sizes="180x180" href="$2static/apple-touch-icon.png"/><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+TC:wght@600;700&amp;display=swap"/>',
+      `$1<meta name="theme-color" content="#284b63"/><link rel="apple-touch-icon" sizes="180x180" href="$2static/apple-touch-icon.png"/>${titleSerifTag}`,
     )
   return "<!DOCTYPE html>\n" + localizedHtml
 }

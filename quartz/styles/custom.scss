@@ -7,6 +7,14 @@
 
 // put your custom CSS here!
 
+// 內文、標題與程式碼改用系統字型，不再從 Google Fonts 下載 Noto Sans TC / IBM Plex Mono
+// （自製字體 SyweziOracle2603 (.sz) 與主標題明體 Noto Serif TC 子集維持不變）
+:root {
+  --headerFont: "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --bodyFont: "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  --codeFont: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
 // ============================================================
 // 資訊框：ocbox（角色與神祇）、taxobox（生物）、infobox（作品）
 // 寬版資訊框：libbox（文庫）、foldbox（內文折疊框）— 佔滿內文寬度、不浮動
@@ -1588,10 +1596,11 @@ a[data-footnote-preview] {
 }
 
 // ============================================================
-// 內頁主標題（h1.article-title）：使用明體
+// 內頁主標題（h1.article-title）：使用明體（子集字型尚未載入前先用系統明體）
 // ============================================================
 h1.article-title {
   font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "AR PL UMing TW", serif;
+  font-weight: 700;
 }
 
 // ============================================================

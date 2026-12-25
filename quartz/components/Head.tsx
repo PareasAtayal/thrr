@@ -81,17 +81,8 @@ export default (() => {
             {...{ [ICON_SPRITE_PRELOAD_ATTR]: "" }}
           />
         )}
-        {cfg.theme.cdnCaching && cfg.theme.fontOrigin === "googleFonts" && !fontsPluginOn && (
-          <>
-            <link rel="preconnect" href="https://fonts.googleapis.com" />
-            {/* Font files are fetched with CORS, so only a CORS connection is reused. */}
-            <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-            <link rel="stylesheet" href={googleFontHref(cfg.theme)} />
-            {cfg.theme.typography.title && (
-              <link rel="stylesheet" href={googleFontSubsetHref(cfg.theme, cfg.pageTitle)} />
-            )}
-          </>
-        )}
+        {/* 內文字型已於 custom.scss 改用系統字型，不載入 Google Fonts 的 Noto Sans TC / IBM Plex Mono 與用不到的 preconnect。
+            quartz.config.yaml 仍保留 Noto Sans TC 與 cdnCaching: true，供 og-image 建置時繪製中文預覽圖。 */}
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
         <meta property="og:site_name" content={cfg.pageTitle} />
