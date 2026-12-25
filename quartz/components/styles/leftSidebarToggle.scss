@@ -330,13 +330,144 @@ html[saved-theme="dark"] {
   }
 }
 
+// 八卦圖示顏色（淺／深色模式自動切換成高對比色）
+.trigram-icon {
+  color: var(--tg-color, currentColor);
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+html[saved-theme="dark"] .trigram-icon {
+  color: var(--tg-dark, currentColor);
+}
+
+.left-random-btn:hover .trigram-icon,
+.left-rail-random-btn:hover .trigram-icon,
+.mobile-random-btn:hover .trigram-icon {
+  transform: scale(1.08);
+}
+
+// 第一次使用提示膠囊＋手繪繞圈箭頭（點擊一次後永久消失）
+.random-hint-pill {
+  pointer-events: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-family: var(--bodyFont);
+  font-size: 0.72rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--dark);
+  z-index: 45;
+
+  & > span {
+    padding: 0.22rem 0.55rem;
+    border-radius: 999px;
+    border: 1px solid var(--lightgray);
+    background-color: var(--light);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  }
+
+  & .random-hint-arrow {
+    color: var(--gray);
+    flex: 0 0 auto;
+  }
+}
+
+.random-hint-desktop {
+  position: absolute;
+  bottom: calc(100% + 0.2rem);
+  right: -0.35rem;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+
+  & .random-hint-arrow {
+    margin-right: 0.15rem;
+  }
+}
+
+.random-hint-mobile {
+  display: none;
+}
+
+@media #{$mobile} {
+  .random-hint-desktop {
+    display: none;
+  }
+
+  .random-hint-mobile {
+    display: flex;
+    justify-content: flex-end;
+    margin: -0.35rem 0 0.5rem;
+    padding-right: 0.25rem;
+
+    & .random-hint-arrow {
+      transform: scaleX(-1) rotate(-35deg);
+    }
+  }
+}
+
+html[saved-theme="dark"] .random-hint-pill > span {
+  background-color: #1e1e22;
+  border-color: #393639;
+  color: #ebebec;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+// 每次擲卦時短暫顯示的卦名小膠囊（桌機浮於八卦按鈕上方；手機靠左）
+.trigram-toast {
+  position: fixed;
+  z-index: 1200;
+  pointer-events: none;
+  user-select: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--tg-color, var(--lightgray));
+  background-color: var(--light);
+  color: var(--dark);
+  font-family: var(--bodyFont);
+  font-size: 0.82rem;
+  font-weight: $semiBoldWeight;
+  white-space: nowrap;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  transform: translate(-50%, 0.35rem);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+
+  &.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+
+  @media #{$mobile} {
+    transform: translate(0, 0.35rem);
+
+    &.is-visible {
+      transform: translate(0, 0);
+    }
+  }
+}
+
+html[saved-theme="dark"] .trigram-toast {
+  border-color: var(--tg-dark, #393639);
+  background-color: #1e1e22;
+  color: #ebebec;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+}
+
 @media print {
   .left-collapse-btn,
   .left-random-btn,
   .left-rail,
   .right-collapse-btn,
   .right-expand-btn,
-  .mobile-random-btn {
+  .mobile-random-btn,
+  .random-hint-pill,
+  .trigram-toast {
     display: none !important;
   }
 }

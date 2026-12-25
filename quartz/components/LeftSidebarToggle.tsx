@@ -24,7 +24,146 @@ const afterScript = `
   var ICON_RIGHT_COLLAPSE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line><polyline points="9 9 12 12 9 15"></polyline></svg>';
   var ICON_RIGHT_EXPAND = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><line x1="15" y1="3" x2="15" y2="21"></line><polyline points="11 9 8 12 11 15"></polyline></svg>';
   var ICON_SEARCH = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>';
-  var ICON_DICE = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect><path d="M16 8h.01"></path><path d="M8 8h.01"></path><path d="M8 16h.01"></path><path d="M16 16h.01"></path><path d="M12 12h.01"></path></svg>';
+  var TRIGRAMS = [
+    { name: "乾", lines: [1, 1, 1], color: "#b58900", darkColor: "#e5c07b" },
+    { name: "兌", lines: [0, 1, 1], color: "#c28e2b", darkColor: "#e8c56b" },
+    { name: "離", lines: [1, 0, 1], color: "#d14b3e", darkColor: "#f07178" },
+    { name: "震", lines: [0, 0, 1], color: "#2e8b57", darkColor: "#6cc48c" },
+    { name: "巽", lines: [1, 1, 0], color: "#3d9970", darkColor: "#7ed6a7" },
+    { name: "坎", lines: [0, 1, 0], color: "#2b6cb0", darkColor: "#63b3ed" },
+    { name: "艮", lines: [1, 0, 0], color: "#9c6b30", darkColor: "#d4a373" },
+    { name: "坤", lines: [0, 0, 0], color: "#7a6348", darkColor: "#c8b094" },
+  ];
+  var HINT_SEEN_KEY = "thrr-random-hint-seen";
+  // 第一次載入預設不抽乾卦（index 0）
+  var currentTrigramIdx = 1 + Math.floor(Math.random() * (TRIGRAMS.length - 1));
+  var sameTrigramStreak = 1;
+  var toastTimer = null;
+  var pendingToastUntil = 0;
+
+  // 中途劃了一圈的手繪箭頭（指向按鈕）
+  var HAND_ARROW_SVG = '<svg class="random-hint-arrow" width="38" height="32" viewBox="0 0 42 36" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4 C14 4, 24 8, 21 16 C18 22, 11 19, 14 13 C17 8, 27 14, 29 29"></path><path d="M24 24 L29 30 L34 23"></path></svg>';
+
+  function isHintSeen() {
+    try {
+      return sessionStorage.getItem(HINT_SEEN_KEY) === "1";
+    } catch (_) {
+      return true;
+    }
+  }
+
+  function markHintSeen() {
+    try {
+      sessionStorage.setItem(HINT_SEEN_KEY, "1");
+    } catch (_) {}
+    var hints = document.querySelectorAll(".random-hint-pill");
+    for (var i = 0; i < hints.length; i++) hints[i].remove();
+  }
+
+  function buildTrigramSvg(idx) {
+    var t = TRIGRAMS[idx] || TRIGRAMS[0];
+    var ys = [6, 12, 18];
+    var parts = "";
+    for (var i = 0; i < 3; i++) {
+      if (t.lines[i]) {
+        parts += '<line x1="4" y1="' + ys[i] + '" x2="20" y2="' + ys[i] + '"></line>';
+      } else {
+        parts += '<line x1="4" y1="' + ys[i] + '" x2="10" y2="' + ys[i] + '"></line>';
+        parts += '<line x1="14" y1="' + ys[i] + '" x2="20" y2="' + ys[i] + '"></line>';
+      }
+    }
+    return '<svg class="trigram-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" style="--tg-color:' + t.color + ';--tg-dark:' + t.darkColor + ';" aria-hidden="true">' + parts + '</svg>';
+  }
+
+  function positionTrigramToast(el) {
+    if (window.matchMedia("(max-width: 800px)").matches) {
+      el.style.left = "1rem";
+      el.style.top = "4rem";
+      el.style.right = "auto";
+      el.style.bottom = "auto";
+      el.style.transform = "";
+      return;
+    }
+    var isLeftCollapsed = document.documentElement.getAttribute("data-left-collapsed") === "true";
+    var anchor = document.querySelector(isLeftCollapsed ? ".left-rail-random-btn" : ".left-random-btn");
+    if (!anchor) return;
+    var r = anchor.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return;
+    var centerX = Math.max(40, Math.min(window.innerWidth - 40, r.left + r.width / 2));
+    var bottomPx = Math.max(12, window.innerHeight - r.top + 8);
+    el.style.left = centerX + "px";
+    el.style.bottom = bottomPx + "px";
+    el.style.top = "auto";
+    el.style.right = "auto";
+  }
+
+  function showTrigramToast(idx) {
+    var t = TRIGRAMS[idx] || TRIGRAMS[0];
+    var remaining = pendingToastUntil - Date.now();
+    var duration = remaining > 200 ? remaining : 1800;
+    var existing = document.querySelector(".trigram-toast");
+    if (!existing) {
+      existing = document.createElement("div");
+      existing.className = "trigram-toast";
+      existing.setAttribute("role", "status");
+      existing.setAttribute("aria-live", "polite");
+      document.body.appendChild(existing);
+    }
+    existing.style.setProperty("--tg-color", t.color);
+    existing.style.setProperty("--tg-dark", t.darkColor);
+    existing.innerHTML = buildTrigramSvg(idx) + "<span>" + t.name + "</span>";
+    positionTrigramToast(existing);
+    existing.classList.remove("is-visible");
+    void existing.offsetWidth;
+    existing.classList.add("is-visible");
+
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () {
+      var el = document.querySelector(".trigram-toast");
+      if (el) el.classList.remove("is-visible");
+      pendingToastUntil = 0;
+    }, duration);
+  }
+
+  function syncTrigramButtons() {
+    var t = TRIGRAMS[currentTrigramIdx] || TRIGRAMS[0];
+    var svg = buildTrigramSvg(currentTrigramIdx);
+    var label = "隨機頁面（" + t.name + "）";
+    var btns = document.querySelectorAll(".left-random-btn, .left-rail-random-btn, .mobile-random-btn");
+    for (var i = 0; i < btns.length; i++) {
+      var btn = btns[i];
+      btn.setAttribute("aria-label", label);
+      btn.title = label;
+      btn.style.setProperty("--tg-color", t.color);
+      btn.style.setProperty("--tg-dark", t.darkColor);
+      if (btn.classList.contains("mobile-random-btn")) {
+        btn.innerHTML = svg + "<span>隨機頁面</span>";
+      } else {
+        btn.innerHTML = svg;
+      }
+    }
+  }
+
+  function pickNextTrigram() {
+    var next;
+    // 純隨機機率，但連續相同最多 3 次
+    if (sameTrigramStreak >= 3) {
+      next = Math.floor(Math.random() * (TRIGRAMS.length - 1));
+      if (next >= currentTrigramIdx) next += 1;
+    } else {
+      next = Math.floor(Math.random() * TRIGRAMS.length);
+    }
+    if (next === currentTrigramIdx) {
+      sameTrigramStreak += 1;
+    } else {
+      sameTrigramStreak = 1;
+    }
+    currentTrigramIdx = next;
+    pendingToastUntil = Date.now() + 2000;
+    syncTrigramButtons();
+    showTrigramToast(currentTrigramIdx);
+  }
+
   var ICON_THEME = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
   var randomSlugsPromise = null;
 
@@ -64,6 +203,8 @@ const afterScript = `
   }
 
   function goToRandomPage() {
+    markHintSeen();
+    pickNextTrigram();
     loadRandomSlugs().then(function (slugs) {
       if (!slugs || slugs.length === 0) return;
       var currentSlug = document.body.getAttribute("data-slug") || "";
@@ -147,12 +288,25 @@ const afterScript = `
     var toolbar = sidebar.querySelector(":scope > .flex-component");
     var host = toolbar || sidebar;
     if (toolbar && !toolbar.querySelector(".left-random-btn")) {
-      var randomBtn = makeBtn("left-random-btn", "隨機頁面", ICON_DICE, goToRandomPage);
+      var randomBtn = makeBtn(
+        "left-random-btn",
+        "隨機頁面（" + TRIGRAMS[currentTrigramIdx].name + "）",
+        buildTrigramSvg(currentTrigramIdx),
+        goToRandomPage
+      );
       var randomWrap = document.createElement("div");
       randomWrap.className = "left-random-slot";
+      randomWrap.style.position = "relative";
       randomWrap.style.flex = "0 0 auto";
       randomWrap.style.alignSelf = "center";
       randomWrap.appendChild(randomBtn);
+      if (!isHintSeen()) {
+        var hint = document.createElement("div");
+        hint.className = "random-hint-pill random-hint-desktop";
+        hint.setAttribute("aria-hidden", "true");
+        hint.innerHTML = '<span>隨機條目</span>' + HAND_ARROW_SVG;
+        randomWrap.appendChild(hint);
+      }
       toolbar.appendChild(randomWrap);
     }
     if (!sidebar.querySelector(".left-collapse-btn")) {
@@ -192,7 +346,12 @@ const afterScript = `
         })
       );
       rail.appendChild(
-        makeBtn("left-rail-btn", "隨機頁面", ICON_DICE, goToRandomPage)
+        makeBtn(
+          "left-rail-btn left-rail-random-btn",
+          "隨機頁面（" + TRIGRAMS[currentTrigramIdx].name + "）",
+          buildTrigramSvg(currentTrigramIdx),
+          goToRandomPage
+        )
       );
       rail.appendChild(
         makeBtn("left-rail-btn", "切換深色模式", ICON_THEME, function () {
@@ -208,11 +367,22 @@ const afterScript = `
     if (explorerContent && !explorerContent.querySelector(".mobile-random-btn")) {
       var mobileRandom = makeBtn(
         "mobile-random-btn",
-        "隨機頁面",
-        ICON_DICE + "<span>隨機頁面</span>",
+        "隨機頁面（" + TRIGRAMS[currentTrigramIdx].name + "）",
+        buildTrigramSvg(currentTrigramIdx) + "<span>隨機頁面</span>",
         goToRandomPage
       );
+      if (!isHintSeen()) {
+        var mHint = document.createElement("div");
+        mHint.className = "random-hint-pill random-hint-mobile";
+        mHint.setAttribute("aria-hidden", "true");
+        mHint.innerHTML = HAND_ARROW_SVG + '<span>點此抽條目</span>';
+        explorerContent.insertBefore(mHint, explorerContent.firstChild);
+      }
       explorerContent.insertBefore(mobileRandom, explorerContent.firstChild);
+    }
+    syncTrigramButtons();
+    if (pendingToastUntil > Date.now()) {
+      showTrigramToast(currentTrigramIdx);
     }
 
     // 右側註解欄獨立收合／展開按鈕（僅在有註腳的電腦版頁面由 CSS 顯示）
