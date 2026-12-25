@@ -361,6 +361,8 @@ html[saved-theme="dark"] .trigram-icon {
   z-index: 45;
 
   & > span {
+    pointer-events: auto;
+    cursor: pointer;
     padding: 0.22rem 0.55rem;
     border-radius: 999px;
     border: 1px solid var(--lightgray);
@@ -369,6 +371,7 @@ html[saved-theme="dark"] .trigram-icon {
   }
 
   & .random-hint-arrow {
+    pointer-events: none;
     color: var(--gray);
     flex: 0 0 auto;
   }

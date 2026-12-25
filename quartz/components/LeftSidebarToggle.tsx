@@ -304,8 +304,15 @@ const afterScript = `
       if (!isHintSeen()) {
         var hint = document.createElement("div");
         hint.className = "random-hint-pill random-hint-desktop";
-        hint.setAttribute("aria-hidden", "true");
+        hint.setAttribute("role", "button");
+        hint.setAttribute("aria-label", "關閉隨機條目提示");
+        hint.title = "點一下關閉提示";
         hint.innerHTML = '<span>隨機條目</span>' + HAND_ARROW_SVG;
+        hint.addEventListener("click", function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          markHintSeen();
+        });
         randomWrap.appendChild(hint);
       }
       toolbar.appendChild(randomWrap);
