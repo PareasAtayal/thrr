@@ -23,7 +23,7 @@ import { styleText } from "util"
 import { resolveFrame } from "./frames"
 import type { PageTreeTransforms, TreeTransform } from "../plugins/types"
 import { blockOf, createIdScopes, scopeTranscludedIds, sliceWithFootnotes } from "./transcludeScope"
-import { readTitleFontManifest } from "../plugins/emitters/titleSerifFont"
+import { TITLE_FONT_FILENAME, TITLE_FONT_VERSION } from "../plugins/emitters/titleSerifFont"
 import type { BuildCtx } from "../util/ctx"
 import { iconSpriteHref, renderWithIconSprite } from "../util/icons"
 import {
@@ -879,16 +879,16 @@ export function renderPage(
       : render(doc),
   )
   // Rewrite bundled @quartz-community/tag-page & folder-page zh-TW copy without editing node_modules/
-  // and inject apple-touch-icon + self-hosted Title Serif WOFF2 subset preload & @font-face (zero Google Fonts requests).
-  const titleFontManifest = readTitleFontManifest()
+  // and ALWAYS inject apple-touch-icon + self-hosted Title Serif WOFF2 subset preload & @font-face
+  // using a fixed filename + build-time ?v= param so output never depends on emitter order.
+  const titleFontQuery = `?v=${TITLE_FONT_VERSION}`
   const localizedHtml = html
     .replace(/(此(?:資料夾|標籤)下有 \d+ )條筆記。/g, "$1個頁面。")
     .replace(
       /(<link rel="icon" href="([^"]*)static\/icon\.png"[^>]*\/>)/,
       (_match, iconTag: string, prefix: string) => {
-        const fontTags = titleFontManifest
-          ? `<link rel="preload" as="font" type="font/woff2" href="${prefix}static/fonts/${titleFontManifest.filename}" crossorigin="anonymous" data-persist="true"/><style data-persist="true">@font-face{font-family:"Title Serif";src:url("${prefix}static/fonts/${titleFontManifest.filename}") format("woff2");font-weight:700;font-style:normal;font-display:swap;}</style>`
-          : ""
+        const fontHref = `${prefix}static/fonts/${TITLE_FONT_FILENAME}${titleFontQuery}`
+        const fontTags = `<link rel="preload" as="font" type="font/woff2" href="${fontHref}" crossorigin="anonymous" data-persist="true"/><style data-persist="true">@font-face{font-family:"Title Serif";src:url("${fontHref}") format("woff2");font-weight:700;font-style:normal;font-display:swap;}</style>`
         return `${iconTag}<meta name="theme-color" content="#284b63"/><link rel="apple-touch-icon" sizes="180x180" href="${prefix}static/apple-touch-icon.png"/>${fontTags}`
       },
     )

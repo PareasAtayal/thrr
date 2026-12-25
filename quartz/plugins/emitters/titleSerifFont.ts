@@ -14,6 +14,11 @@ import { joinSegments } from "../../util/path"
 
 export const TITLE_FONT_CACHE_DIR = path.resolve(process.cwd(), ".title-font-cache")
 export const TITLE_FONT_MANIFEST_PATH = path.join(TITLE_FONT_CACHE_DIR, "current.json")
+export const TITLE_FONT_FILENAME = "title-serif.woff2"
+// 建置開始時即決定的版本參數（GitHub Actions 用 commit 短雜湊，本機用時間戳），
+// 確保 HTML 與字型網址共用同一個 ?v=，不依賴 manifest 產生順序。
+export const TITLE_FONT_VERSION =
+  process.env.GITHUB_SHA?.slice(0, 8) || Date.now().toString(36)
 const FONT_WEIGHT = 700
 const EXTRA_CHARS = "，。、：「」『』（）—…0123456789"
 const SYSTEM_TITLES = ["魅河百科", "條目尚未完成", "標籤", "所有標籤", "資料夾", "探索", "目錄"]
@@ -85,9 +90,12 @@ async function fetchSubsetWoff2(chars: string): Promise<Buffer> {
     throw new Error(`Google Fonts CSS HTTP ${cssRes.status}`)
   }
   const cssText = await cssRes.text()
-  const match = cssText.match(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+\.woff2)\)/)
+  // Google Fonts 搭配 text= 參數時，回傳的網址通常是 /l/font?kit=...（不含 .woff2 副檔名）
+  const match =
+    cssText.match(/url\(["']?(https:\/\/fonts\.gstatic\.com\/[^"')]+)["']?\)\s*format\(["']?woff2["']?\)/i) ||
+    cssText.match(/url\(["']?(https:\/\/fonts\.gstatic\.com\/[^"')]+)["']?\)/i)
   if (!match) {
-    throw new Error("Could not find WOFF2 URL in Google Fonts CSS response")
+    throw new Error(`Could not find WOFF2 URL in Google Fonts CSS response: ${cssText.slice(0, 200)}`)
   }
   const fontRes = await fetch(match[1])
   if (!fontRes.ok) {
@@ -124,34 +132,37 @@ async function generateOrReuseSubset(
   for (const tg of tagNames) titles.push(tg)
 
   const { chars, hash, count } = collectTitleChars(titles)
-  const filename = `title-serif-${hash}.woff2`
-  const cacheFile = path.join(TITLE_FONT_CACHE_DIR, filename)
+  const cacheFilename = `title-serif-${hash}.woff2`
+  const cacheFile = path.join(TITLE_FONT_CACHE_DIR, cacheFilename)
+  const dest = joinSegments(outputDir, `static/fonts/${TITLE_FONT_FILENAME}`) as FilePath
 
   ensureCacheDir()
   let buf: Buffer | null = null
   if (fs.existsSync(cacheFile)) {
     buf = await fs.promises.readFile(cacheFile)
+    console.log(`[TitleSerifFont] 使用快取子集 ${TITLE_FONT_FILENAME}（${count} 字，${(buf.length / 1024).toFixed(1)} KB）`)
   } else {
     try {
       buf = await fetchSubsetWoff2(chars)
       await fs.promises.writeFile(cacheFile, buf)
-      console.log(`[TitleSerifFont] 已產生子集 ${filename}（${count} 字，${(buf.length / 1024).toFixed(1)} KB）`)
+      console.log(`[TitleSerifFont] 已產生子集 ${TITLE_FONT_FILENAME}（${count} 字，${(buf.length / 1024).toFixed(1)} KB）`)
     } catch (err) {
-      console.warn(`[TitleSerifFont] 無法取得 Noto Serif TC 子集，暫時退回系統明體：${String(err)}`)
+      console.error(`[TitleSerifFont] 警告：無法取得 Noto Serif TC 子集（${TITLE_FONT_FILENAME}）：${String(err)}`)
       const prev = readTitleFontManifest()
-      if (prev && fs.existsSync(path.join(TITLE_FONT_CACHE_DIR, prev.filename))) {
-        const prevCache = path.join(TITLE_FONT_CACHE_DIR, prev.filename)
-        const dest = joinSegments(outputDir, `static/fonts/${prev.filename}`) as FilePath
+      const prevCache = prev ? path.join(TITLE_FONT_CACHE_DIR, prev.filename) : ""
+      if (prev && prevCache && fs.existsSync(prevCache)) {
+        console.warn(`[TitleSerifFont] 暫時沿用上一版快取字型：${prev.filename}`)
         await fs.promises.mkdir(path.dirname(dest), { recursive: true })
         await fs.promises.copyFile(prevCache, dest)
         return { dest, manifest: prev }
       }
+      console.error(`[TitleSerifFont] 警告：沒有可用的快取字型，${dest} 將不會輸出（瀏覽器將退回系統明體）`)
       return null
     }
   }
 
   const manifest: TitleFontManifest = {
-    filename,
+    filename: cacheFilename,
     hash,
     charCount: count,
     byteSize: buf.length,
@@ -159,7 +170,6 @@ async function generateOrReuseSubset(
   }
   await fs.promises.writeFile(TITLE_FONT_MANIFEST_PATH, JSON.stringify(manifest, null, 2), "utf8")
 
-  const dest = joinSegments(outputDir, `static/fonts/${filename}`) as FilePath
   await fs.promises.mkdir(path.dirname(dest), { recursive: true })
   await fs.promises.copyFile(cacheFile, dest)
   return { dest, manifest }
