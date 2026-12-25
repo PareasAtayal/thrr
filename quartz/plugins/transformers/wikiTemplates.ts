@@ -769,7 +769,7 @@ export function buildGeotimeNavbox(
 
   const colNodes: Element[] = [
     el("col", { style: "width:1.45rem;" }),
-    el("col", { style: "width:3.6rem;" }),
+    el("col", { style: "width:2.9rem;" }),
   ]
   if (hasStage) {
     colNodes.push(el("col", { style: "width:3.6rem;" }))

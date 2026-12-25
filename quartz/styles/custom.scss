@@ -1254,9 +1254,16 @@ a.external.external-link {
     }
   }
 
-  & td.geotime-period,
+  & td.geotime-period {
+    padding: 0.2rem 0.2rem;
+    width: 2.9rem;
+    min-width: 2.9rem;
+    max-width: 2.9rem;
+    box-sizing: border-box;
+  }
+
   & td.geotime-epoch {
-    padding: 0.22rem 0.25rem;
+    padding: 0.2rem 0.2rem;
     width: 3.6rem;
     min-width: 3.6rem;
     max-width: 3.6rem;
@@ -1281,13 +1288,13 @@ a.external.external-link {
   }
 
   & thead th:nth-child(3) {
-    width: 3.6rem;
-    padding: 0.22rem 0.25rem;
+    width: 2.9rem;
+    padding: 0.22rem 0.2rem;
   }
 
   &.has-stage thead th:nth-child(4) {
     width: 3.6rem;
-    padding: 0.22rem 0.25rem;
+    padding: 0.22rem 0.2rem;
   }
 
   & td.geotime-num {
