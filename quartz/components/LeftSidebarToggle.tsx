@@ -76,19 +76,20 @@ const afterScript = `
   }
 
   function positionTrigramToast(el) {
-    if (window.matchMedia("(max-width: 800px)").matches) {
-      el.style.left = "1rem";
-      el.style.top = "4rem";
-      el.style.right = "auto";
-      el.style.bottom = "auto";
-      el.style.transform = "";
-      return;
-    }
     var isLeftCollapsed = document.documentElement.getAttribute("data-left-collapsed") === "true";
-    var anchor = document.querySelector(isLeftCollapsed ? ".left-rail-random-btn" : ".left-random-btn");
+    var isMobile = window.matchMedia("(max-width: 800px)").matches;
+    var anchor = document.querySelector(!isMobile && isLeftCollapsed ? ".left-rail-random-btn" : ".left-random-btn");
     if (!anchor) return;
     var r = anchor.getBoundingClientRect();
     if (r.width === 0 || r.height === 0) return;
+    if (isMobile) {
+      // 手機版按鈕位於右上角，膠囊顯示在按鈕正下方靠右，避免超出螢幕頂端
+      el.style.left = "auto";
+      el.style.right = Math.max(8, Math.round(window.innerWidth - r.right)) + "px";
+      el.style.top = Math.round(r.bottom + 8) + "px";
+      el.style.bottom = "auto";
+      return;
+    }
     var centerX = Math.max(40, Math.min(window.innerWidth - 40, r.left + r.width / 2));
     var bottomPx = Math.max(12, window.innerHeight - r.top + 8);
     el.style.left = centerX + "px";
@@ -362,24 +363,7 @@ const afterScript = `
       sidebar.insertBefore(rail, sidebar.firstChild);
     }
 
-    // 手機版漢堡選單內的「隨機頁面」連結（置於 .explorer-content 最上方）
-    var explorerContent = document.querySelector(".explorer .explorer-content");
-    if (explorerContent && !explorerContent.querySelector(".mobile-random-btn")) {
-      var mobileRandom = makeBtn(
-        "mobile-random-btn",
-        "隨機頁面（" + TRIGRAMS[currentTrigramIdx].name + "）",
-        buildTrigramSvg(currentTrigramIdx) + "<span>隨機頁面</span>",
-        goToRandomPage
-      );
-      if (!isHintSeen()) {
-        var mHint = document.createElement("div");
-        mHint.className = "random-hint-pill random-hint-mobile";
-        mHint.setAttribute("aria-hidden", "true");
-        mHint.innerHTML = HAND_ARROW_SVG + '<span>點此抽條目</span>';
-        explorerContent.insertBefore(mHint, explorerContent.firstChild);
-      }
-      explorerContent.insertBefore(mobileRandom, explorerContent.firstChild);
-    }
+    // 右上／左欄共用 .left-random-btn（手機版亦與搜尋並列於右上角，不再重複放入漢堡選單）
     syncTrigramButtons();
     if (pendingToastUntil > Date.now()) {
       showTrigramToast(currentTrigramIdx);

@@ -376,14 +376,14 @@ html[saved-theme="dark"] .trigram-icon {
 
 .random-hint-desktop {
   position: absolute;
-  bottom: calc(100% + 0.2rem);
-  right: -0.35rem;
+  bottom: calc(100% + 0.15rem);
+  right: -0.2rem;
   flex-direction: column;
   align-items: flex-end;
   gap: 0;
 
   & .random-hint-arrow {
-    margin-right: 0.15rem;
+    margin-right: 0.1rem;
   }
 }
 
@@ -392,18 +392,34 @@ html[saved-theme="dark"] .trigram-icon {
 }
 
 @media #{$mobile} {
-  .random-hint-desktop {
-    display: none;
+  // 手機版與搜尋並列於右上角工具列
+  aside.left.sidebar > .flex-component .left-random-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    min-width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    border: 1px solid var(--lightgray);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    box-sizing: border-box;
+    touch-action: manipulation;
   }
 
-  .random-hint-mobile {
-    display: flex;
-    justify-content: flex-end;
-    margin: -0.35rem 0 0.5rem;
-    padding-right: 0.25rem;
+  // 手機版提示膠囊置於右上角八卦按鈕下方、箭頭翻轉朝上對準按鈕，避免切到螢幕頂端
+  .random-hint-desktop {
+    top: calc(100% + 0.15rem);
+    bottom: auto;
+    right: -0.1rem;
+    flex-direction: column-reverse;
+    align-items: flex-end;
 
     & .random-hint-arrow {
-      transform: scaleX(-1) rotate(-35deg);
+      margin-right: 0.1rem;
+      transform: scaleY(-1);
     }
   }
 }
@@ -444,7 +460,7 @@ html[saved-theme="dark"] .random-hint-pill > span {
   }
 
   @media #{$mobile} {
-    transform: translate(0, 0.35rem);
+    transform: translate(0, -0.35rem);
 
     &.is-visible {
       transform: translate(0, 0);
