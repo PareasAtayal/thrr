@@ -3,6 +3,7 @@ import * as ExternalPlugin from "./.quartz/plugins"
 import { WikiTemplates } from "./quartz/plugins/transformers/wikiTemplates"
 import { BetterDescription } from "./quartz/plugins/transformers/betterDescription"
 import { ImageOptimizeTransformer, ImageOptimizeEmitter } from "./quartz/plugins/imageOptimize"
+import { TitleSerifFontEmitter } from "./quartz/plugins/emitters/titleSerifFont"
 import { componentRegistry } from "./quartz/components/registry"
 import Waline from "./quartz/components/Waline"
 import WalineCount from "./quartz/components/WalineCount"
@@ -68,6 +69,7 @@ config.plugins.transformers.push(WikiTemplates())
 config.plugins.transformers.push(BetterDescription())
 config.plugins.transformers.push(ImageOptimizeTransformer())
 config.plugins.emitters.push(ImageOptimizeEmitter())
+config.plugins.emitters.unshift(TitleSerifFontEmitter())
 export default config
 
 // 註冊並掛載 Waline 留言區到 afterBody（排在 note-properties priority 5 後面）

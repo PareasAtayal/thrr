@@ -1596,10 +1596,10 @@ a[data-footnote-preview] {
 }
 
 // ============================================================
-// 內頁主標題（h1.article-title）：使用明體（子集字型尚未載入前先用系統明體）
+// 內頁主標題（h1.article-title）：使用自製子集明體 "Title Serif"（載入前退回系統明體）
 // ============================================================
 h1.article-title {
-  font-family: "Noto Serif TC", "Songti TC", "PMingLiU", "AR PL UMing TW", serif;
+  font-family: "Title Serif", "Songti TC", "PMingLiU", "AR PL UMing TW", serif;
   font-weight: 700;
 }
 

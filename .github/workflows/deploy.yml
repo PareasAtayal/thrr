@@ -57,6 +57,13 @@ jobs:
           key: ${{ runner.os }}-image-opt-${{ hashFiles('content/**/*.jpg', 'content/**/*.jpeg', 'content/**/*.png', 'content/**/*.webp') }}
           restore-keys: |
             ${{ runner.os }}-image-opt-
+      - name: Cache title serif font subset
+        uses: actions/cache@v6
+        with:
+          path: .title-font-cache
+          key: ${{ runner.os }}-title-font-${{ hashFiles('content/**/*.md') }}
+          restore-keys: |
+            ${{ runner.os }}-title-font-
       - name: Install Dependencies
         run: npm ci
       - name: Install Quartz plugins

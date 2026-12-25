@@ -7,6 +7,7 @@ tsconfig.tsbuildinfo
 .obsidian
 .quartz-cache
 .image-opt-cache/
+.title-font-cache/
 private/
 .replit
 replit.nix
