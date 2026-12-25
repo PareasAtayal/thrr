@@ -35,6 +35,7 @@ const afterScript = `
     { name: "坤", lines: [0, 0, 0], color: "#7a6348", darkColor: "#c8b094" },
   ];
   var HINT_SEEN_KEY = "thrr-random-hint-seen";
+  var HINT_COOLDOWN_MS = 72 * 60 * 60 * 1000; // 72 小時後重新顯示提示膠囊
   // 第一次載入預設不抽乾卦（index 0）
   var currentTrigramIdx = 1 + Math.floor(Math.random() * (TRIGRAMS.length - 1));
   var sameTrigramStreak = 1;
@@ -46,7 +47,11 @@ const afterScript = `
 
   function isHintSeen() {
     try {
-      return sessionStorage.getItem(HINT_SEEN_KEY) === "1";
+      var raw = localStorage.getItem(HINT_SEEN_KEY);
+      if (!raw) return false;
+      var ts = parseInt(raw, 10);
+      if (isNaN(ts) || ts < 1000000000000) return false;
+      return Date.now() - ts < HINT_COOLDOWN_MS;
     } catch (_) {
       return true;
     }
@@ -54,7 +59,7 @@ const afterScript = `
 
   function markHintSeen() {
     try {
-      sessionStorage.setItem(HINT_SEEN_KEY, "1");
+      localStorage.setItem(HINT_SEEN_KEY, String(Date.now()));
     } catch (_) {}
     var hints = document.querySelectorAll(".random-hint-pill");
     for (var i = 0; i < hints.length; i++) hints[i].remove();
