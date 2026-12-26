@@ -908,6 +908,11 @@ interface WhitelistEntry {
       clearEaten()
       return
     }
+    // 正在回家時換頁：直接收回，否則 leaving 會一直是 true，桌寵卡住
+    if (leaving) {
+      off()
+      return
+    }
     // 換頁前中斷目前動作、清空肚子與吃掉的字（保留 themeRec 與桌寵本身）
     gen++
     busy = false
