@@ -9,6 +9,7 @@ import Waline from "./quartz/components/Waline"
 import WalineCount from "./quartz/components/WalineCount"
 import Sidenotes from "./quartz/components/Sidenotes"
 import LeftSidebarToggle from "./quartz/components/LeftSidebarToggle"
+import Pet from "./quartz/components/Pet"
 
 // 左側選單的排序規則與點擊行為
 ExternalPlugin.Explorer({
@@ -105,12 +106,21 @@ componentRegistry.register("left-sidebar-toggle", LeftSidebarToggle, "local", {
     defaultPosition: "left",
     defaultPriority: 0,
 })
+componentRegistry.register("pet", Pet, "local", {
+    name: "pet",
+    displayName: "Pet",
+    description: "Cuttlefish SVG desktop pet that swims across entries",
+    version: "1.0.0",
+    defaultPosition: "left",
+    defaultPriority: 1,
+})
 const walineInstance = componentRegistry.instantiate(Waline)
 const walineCountInstance = componentRegistry.instantiate(WalineCount)
 const sidenotesInstance = componentRegistry.instantiate(Sidenotes)
 const leftToggleInstance = componentRegistry.instantiate(LeftSidebarToggle)
+const petInstance = componentRegistry.instantiate(Pet)
 const baseLayout = await loadQuartzLayout()
-const defaultLeft = [leftToggleInstance, ...baseLayout.defaults.left]
+const defaultLeft = [leftToggleInstance, petInstance, ...baseLayout.defaults.left]
 const contentAfterBody = [
     ...(baseLayout.byPageType.content?.afterBody ?? baseLayout.defaults.afterBody),
     walineInstance,

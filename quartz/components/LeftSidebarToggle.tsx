@@ -316,15 +316,18 @@ const afterScript = `
     });
   }
 
-  function setCollapsed(collapsed) {
+  function setCollapsed(collapsed, persist) {
+    if (persist === undefined) persist = true;
     if (collapsed) {
       document.documentElement.setAttribute("data-left-collapsed", "true");
     } else {
       document.documentElement.removeAttribute("data-left-collapsed");
     }
-    try {
-      localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
-    } catch (_) {}
+    if (persist) {
+      try {
+        localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+      } catch (_) {}
+    }
     // 通知 Sidenotes 等元件在內文寬度改變後重新計算位置
     window.dispatchEvent(new Event("resize"));
     setTimeout(function () {
@@ -440,11 +443,19 @@ const afterScript = `
         )
       );
       rail.appendChild(
-        makeBtn("left-rail-btn", "切換深色模式", ICON_THEME, function () {
+        makeBtn("left-rail-btn left-rail-darkmode-btn", "切換深色模式", ICON_THEME, function () {
           var darkBtn = sidebar.querySelector("button.darkmode");
           if (darkBtn) darkBtn.click();
         })
       );
+      var petBtn = document.createElement("button");
+      petBtn.type = "button";
+      petBtn.className = "left-rail-btn left-rail-pet-btn";
+      petBtn.setAttribute("aria-label", "叫出桌寵");
+      petBtn.setAttribute("aria-pressed", "false");
+      petBtn.title = "叫出桌寵";
+      petBtn.innerHTML = '<span class="sz" aria-hidden="true">墨</span>';
+      rail.appendChild(petBtn);
       sidebar.insertBefore(rail, sidebar.firstChild);
     }
 
@@ -481,6 +492,12 @@ const afterScript = `
     }
   }
 
+  document.addEventListener("thrr:pet-collapse-left", function () {
+    setCollapsed(true, false);
+  });
+  document.addEventListener("thrr:pet-roll", function () {
+    pickNextTrigram();
+  });
   document.addEventListener("nav", mountControls);
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", mountControls);

@@ -1,0 +1,75 @@
+// ============================================================
+// 墨魚桌寵（Pet）：掛載於 <html>，不受 SPA 換頁影響
+// - 不攔截點擊（pointer-events: none）
+// - 層級高於左欄，低於搜尋視窗（999）、旁註抽屜（950）、lightbox（9999）
+// - 不理會 prefers-reduced-motion（刻意保留行為一致）
+// ============================================================
+#pet {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 50;
+  color: var(--dark);
+  pointer-events: none;
+  overflow: hidden;
+
+  path {
+    fill: none;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+#pet-bits {
+  position: fixed;
+  inset: 0;
+  z-index: 51;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.bit {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 51;
+  pointer-events: none;
+  white-space: pre;
+  transform-origin: 50% 50%;
+}
+
+.poked {
+  animation: thrr-pet-poke 0.32s;
+}
+
+@keyframes thrr-pet-poke {
+  40% {
+    transform: translateY(4px) scale(0.94);
+  }
+}
+
+::highlight(eaten) {
+  color: transparent;
+  text-decoration-color: transparent;
+}
+
+// 窄螢幕或無 hover 的觸控裝置完全隱藏桌寵與按鈕
+@media (max-width: 800px), (hover: none) {
+  #pet,
+  #pet-bits,
+  .bit,
+  .left-rail-pet-btn {
+    display: none !important;
+  }
+}
+
+// 列印時隱藏
+@media print {
+  #pet,
+  #pet-bits,
+  .bit,
+  .left-rail-pet-btn {
+    display: none !important;
+  }
+}

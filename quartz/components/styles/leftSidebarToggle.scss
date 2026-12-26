@@ -295,6 +295,15 @@ html[saved-theme="dark"] {
         color: var(--dark);
         background-color: var(--highlight);
       }
+
+      &.left-rail-pet-btn {
+        font-size: 1.35rem;
+        line-height: 1;
+
+        &[aria-pressed="true"] {
+          opacity: 0.35;
+        }
+      }
     }
   }
 
