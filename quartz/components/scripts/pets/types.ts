@@ -1,0 +1,81 @@
+export type Point = [number, number]
+
+export interface BellyItem {
+  r: Range
+  from?: Point
+}
+
+export interface PetState {
+  x: number
+  y: number
+  vx: number
+  vy: number
+  a: number
+  sq: number
+  gulp: number
+  stretch: number
+  t: number
+  arms: number[]
+  ext: number
+  aim: ((armIndex: number) => Point) | null
+  face: (() => number) | null
+  h: number
+  ph: number
+  press: number
+  dash: number
+}
+
+export interface RoomBounds {
+  l: number
+  r: number
+  t: number
+  b: number
+}
+
+export interface PetContext {
+  pet: PetState
+  size: () => number
+  xf: (x: number, y: number) => Point
+  mouth: () => Point
+  P: (pt: Point) => string
+  L: (...pts: Point[]) => string
+  anim: (ms: number, fn: (p: number, dt: number) => boolean | void, free?: boolean) => Promise<void>
+  wait: (ms: number) => Promise<void>
+  rnd: (a: number, b: number) => number
+  lerp: (a: number, b: number, t: number) => number
+  pick: <T>(arr: T[]) => T
+  ease: (t: number) => number
+  clamp: (v: number, a: number, b: number) => number
+  swimTo: (x: number, y: number, free?: boolean) => Promise<void>
+  reach: (arms: number[], aim: (i: number) => Point, ms?: number) => Promise<void>
+  back: (ms: number) => Promise<void>
+  turn: (at: () => Point) => Promise<void>
+  mid: (r: Range) => Point
+  bit: (r: Range) => HTMLSpanElement
+  put: (el: HTMLSpanElement, pt: Point, s?: number, rot?: number) => void
+  setHeld: (el: HTMLSpanElement | null) => void
+  eaten: Highlight | null
+  belly: BellyItem[]
+  spit: () => void
+  quiet: (ms: number) => boolean
+  isReaderBusy: () => boolean
+  seen: (rect: DOMRect) => boolean
+  room: () => RoomBounds
+  calmPrankMs: number
+  ensureInkEl: () => SVGGElement
+}
+
+export interface PetSpecies {
+  name: string
+  C: Point
+  mouth: Point
+  reachMs: number
+  path: (t: number, st: number) => string
+  belly?: () => string
+  swimTo: (x: number, y: number) => Promise<void>
+  eat: (w: Range[]) => Promise<void>
+  aimAt: (at: () => Point) => Promise<void>
+  hit: (at: () => Point, n: number, flash: () => void) => Promise<void>
+  unhit: () => Promise<void>
+  startle: () => Promise<void>
+}
