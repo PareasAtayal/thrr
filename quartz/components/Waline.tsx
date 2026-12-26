@@ -119,7 +119,22 @@ const walineScript = `
     if (returnBtn) returnBtn.hidden = true;
   }
 
+  function setCommentsCollapsed(collapsed) {
+    var section = document.querySelector(".waline-comments");
+    var btn = section && section.querySelector(".waline-fold-toggle");
+    if (!section) return;
+    if (collapsed) {
+      section.classList.add("is-collapsed");
+      if (btn) btn.setAttribute("aria-expanded", "false");
+    } else {
+      section.classList.remove("is-collapsed");
+      if (btn) btn.setAttribute("aria-expanded", "true");
+      window.dispatchEvent(new Event("resize"));
+    }
+  }
+
   function appendToWalineEditor(snippet) {
+    setCommentsCollapsed(false);
     rememberScrollAndShowReturn();
     var commentsAnchor = document.getElementById("comments");
     if (commentsAnchor) {
@@ -468,6 +483,9 @@ const walineScript = `
     var currentPath = normalizePath(window.location.pathname);
     attachInlineButtons();
     refreshCommentCount(currentPath);
+    if (window.location.hash === "#comments") {
+      setCommentsCollapsed(false);
+    }
 
     loadWalineModule()
       .then(function (mod) {
@@ -515,8 +533,19 @@ const walineScript = `
     if (document.getElementById("waline")) attachInlineButtons();
   });
   document.addEventListener("click", function (e) {
+    var foldBtn = e.target && e.target.closest && e.target.closest(".waline-fold-toggle");
+    if (foldBtn) {
+      var section = foldBtn.closest(".waline-comments");
+      if (section) {
+        setCommentsCollapsed(!section.classList.contains("is-collapsed"));
+      }
+      return;
+    }
     var box = e.target && e.target.closest && e.target.closest("[data-waline-count-box]");
-    if (box) rememberScrollAndShowReturn();
+    if (box) {
+      setCommentsCollapsed(false);
+      rememberScrollAndShowReturn();
+    }
   });
   document.addEventListener("nav", mountWaline);
 })();
@@ -526,8 +555,32 @@ const Waline: QuartzComponent = ({ fileData }: QuartzComponentProps) => {
   if (!isEntryPage(fileData.slug)) return null
 
   return (
-    <section class="waline-comments" aria-labelledby="comments">
-      <h2 id="comments">留言</h2>
+    <section class="waline-comments is-collapsed" aria-labelledby="comments">
+      <h2 id="comments">
+        <button
+          type="button"
+          class="waline-fold-toggle"
+          aria-expanded="false"
+          aria-controls="waline"
+        >
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            class="waline-fold-icon"
+            aria-hidden="true"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+          <span>留言</span>
+        </button>
+      </h2>
       <div id="waline" data-server-url={WALINE_SERVER_URL} />
     </section>
   )

@@ -17,6 +17,57 @@
     color: var(--dark);
     border-bottom: none;
   }
+
+  & .waline-fold-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: inherit;
+    cursor: pointer;
+    user-select: none;
+
+    &:hover {
+      color: var(--secondary);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--secondary);
+      outline-offset: 3px;
+      border-radius: 3px;
+    }
+
+    & .waline-fold-icon {
+      flex-shrink: 0;
+      opacity: 0.7;
+      transition: transform 0.2s ease;
+    }
+  }
+
+  &.is-collapsed {
+    & > h2#comments {
+      margin-bottom: 0;
+    }
+
+    & .waline-fold-icon {
+      transform: rotate(-90deg);
+    }
+
+    & > #waline,
+    & > .wl-ws-placeholder {
+      display: none !important;
+    }
+  }
+
+  @media #{$mobile} {
+    & .waline-fold-toggle {
+      min-height: 44px;
+    }
+  }
 }
 
 // 位於 #waline 外部的提示層：輸入只有空白或 Enter 時仍顯示「哈呼⋯來吃⋯留言了⋯」
