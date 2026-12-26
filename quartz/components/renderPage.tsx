@@ -780,9 +780,15 @@ export function renderPage(
             }
 
             function ensureLightbox() {
-              if (lbOverlay) return;
+              if (lbOverlay) {
+                if (!document.body.contains(lbOverlay)) {
+                  document.body.appendChild(lbOverlay);
+                }
+                return;
+              }
               lbOverlay = document.createElement("div");
               lbOverlay.className = "img-lightbox";
+              lbOverlay.setAttribute("data-persist", "");
               lbOverlay.setAttribute("role", "dialog");
               lbOverlay.setAttribute("aria-modal", "true");
               lbOverlay.setAttribute("aria-label", "圖片放大檢視");
