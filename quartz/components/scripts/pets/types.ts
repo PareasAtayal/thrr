@@ -3,6 +3,8 @@ export type Point = [number, number]
 export interface BellyItem {
   r: Range
   from?: Point
+  el?: HTMLSpanElement
+  pop?: number
 }
 
 export interface PetState {
@@ -23,6 +25,8 @@ export interface PetState {
   ph: number
   press: number
   dash: number
+  w: number
+  z: number
 }
 
 export interface RoomBounds {
@@ -47,6 +51,7 @@ export interface PetContext {
   ease: (t: number) => number
   clamp: (v: number, a: number, b: number) => number
   swimTo: (x: number, y: number, free?: boolean) => Promise<void>
+  swim: () => Promise<void>
   reach: (arms: number[], aim: (i: number) => Point, ms?: number) => Promise<void>
   back: (ms: number) => Promise<void>
   turn: (at: () => Point) => Promise<void>
@@ -56,13 +61,19 @@ export interface PetContext {
   setHeld: (el: HTMLSpanElement | null) => void
   eaten: Highlight | null
   belly: BellyItem[]
+  loose: HTMLSpanElement[]
   spit: () => void
   quiet: (ms: number) => boolean
   isReaderBusy: () => boolean
   seen: (rect: DOMRect) => boolean
   room: () => RoomBounds
+  calmSwimMs: number
   calmPrankMs: number
+  isOn: () => boolean
+  isBusy: () => boolean
   ensureInkEl: () => SVGGElement
+  ensureBitsRoot: () => HTMLDivElement
+  buttonWhitelistSelectors: string[]
 }
 
 export interface PetSpecies {
@@ -70,12 +81,20 @@ export interface PetSpecies {
   C: Point
   mouth: Point
   reachMs: number
+  still?: boolean
   path: (t: number, st: number) => string
   belly?: () => string
   swimTo: (x: number, y: number) => Promise<void>
+  roam?: () => Promise<void>
+  stand?: (m: Point) => Point
+  tick?: (dt: number) => void
+  pitch?: (v: number) => number
+  idle?: () => void
   eat: (w: Range[]) => Promise<void>
   aimAt: (at: () => Point) => Promise<void>
   hit: (at: () => Point, n: number, flash: () => void) => Promise<void>
   unhit: () => Promise<void>
   startle: () => Promise<void>
+  reset?: () => void
+  onOut?: () => void
 }

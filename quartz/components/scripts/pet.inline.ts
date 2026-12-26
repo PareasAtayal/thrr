@@ -159,6 +159,11 @@ interface WhitelistEntry {
     return inkEl!
   }
 
+  function ensureBitsRoot(): HTMLDivElement {
+    ensurePetDOM()
+    return bitsRoot!
+  }
+
   /* ---- 尺寸與狀態 ---- */
   let S = 64
   function measure(): void {
@@ -188,6 +193,8 @@ interface WhitelistEntry {
     ph: 0,
     press: 0,
     dash: 1,
+    w: 1,
+    z: 1,
   }
 
   /* ---- 時間軸：所有動作都是可中斷的 anim ---- */
@@ -198,6 +205,7 @@ interface WhitelistEntry {
   let on = false
   let leaving = false
   let shrink = 1
+  let idleAt = 0
   let rafId = 0
   let lastFrame = 0
   let sp: PetSpecies
@@ -210,7 +218,7 @@ interface WhitelistEntry {
   const wait = (ms: number) => anim(ms, () => {})
 
   function xf(x: number, y: number): Point {
-    const s = (size() / 1000) * shrink
+    const s = (size() / 1000) * shrink * pet.z
     const g = 1 + pet.gulp * 0.16
     const C = sp.C
     const lx = (x - C[0]) * s * (1 - 0.2 * pet.sq) * g
@@ -226,11 +234,15 @@ interface WhitelistEntry {
   function draw(): void {
     if (!bodyEl || !haloEl || !fillEl) return
     const d = sp.path(pet.t, pet.stretch)
-    const w = size() * 0.036 * shrink
+    const w = size() * 0.036 * shrink * Math.sqrt(pet.z)
     bodyEl.setAttribute("d", d)
     bodyEl.setAttribute("stroke-width", String(w))
     haloEl.setAttribute("d", d)
     haloEl.setAttribute("stroke-width", String(w + 5))
+    // 潛水時淡出
+    const op = String(clamp((pet.z - 0.25) / 0.5, 0, 1))
+    bodyEl.setAttribute("opacity", op)
+    haloEl.setAttribute("opacity", op)
     // 蓋住字時肚子變不透明
     fillEl.setAttribute("d", sp.belly && pet.press > 0 ? sp.belly() : "")
     fillEl.setAttribute("opacity", String(Math.min(1, pet.press * 1.4)))
@@ -269,11 +281,12 @@ interface WhitelistEntry {
     pet.stretch = lerp(pet.stretch, clamp(v / 170, 0, 1), 1 - Math.exp(-6 * dt))
 
     // face：伸手時把嘴（字的下端）轉向目標，手就不必反折
-    const targetA = pet.face ? pet.face() : v > 38 ? Math.atan2(pet.vx, -pet.vy) : 0
+    sp.tick?.(dt)
+    const targetA = pet.face ? pet.face() : sp.pitch ? sp.pitch(v) : v > 38 ? Math.atan2(pet.vx, -pet.vy) : 0
     let da = targetA - pet.a
     da = Math.atan2(Math.sin(da), Math.cos(da))
     pet.a += da * (1 - Math.exp(-(pet.face || v > 38 ? 7 : 3) * dt))
-    if (!busy) pet.y += Math.sin(pet.t * 1.6) * 6 * dt
+    if (!busy && !sp.still) pet.y += Math.sin(pet.t * 1.6) * 6 * dt
 
     if (!on) {
       lastFrame = 0
@@ -281,7 +294,22 @@ interface WhitelistEntry {
     }
 
     draw()
+    // 換上去的字（例如蛙的「呱」）跟著文章捲動
+    for (const b of belly) {
+      if (b.el) {
+        if (!b.r.startContainer.isConnected) {
+          b.el.remove()
+          b.el = undefined
+        } else {
+          put(b.el, mid(b.r), b.pop ?? 1)
+        }
+      }
+    }
 
+    if (!busy && sp.idle && now > idleAt && !isReaderBusy()) {
+      idleAt = now + rnd(8e3, 15e3)
+      sp.idle()
+    }
     if (!busy && now > next && !themeRec && quiet(CALM_SWIM) && !isReaderBusy()) {
       act(quiet(CALM_PRANK) ? pick([swim, swim, eat, eat, press]) : swim)
     }
@@ -333,6 +361,7 @@ interface WhitelistEntry {
     })
 
   async function swim(): Promise<void> {
+    if (sp.roam) return sp.roam()
     const r = room()
     for (let i = 0; i < 2 && (!i || quiet(CALM_SWIM)); i++) {
       await swimTo(rnd(r.l, r.r), rnd(r.t, r.b))
@@ -418,6 +447,7 @@ interface WhitelistEntry {
   }
 
   let held: HTMLSpanElement | null = null
+  const loose: HTMLSpanElement[] = [] // 被震鬆、吸走途中的字
   function setHeld(el: HTMLSpanElement | null): void {
     held = el
   }
@@ -427,6 +457,10 @@ interface WhitelistEntry {
       held.remove()
       held = null
     }
+    for (const e of loose.splice(0)) e.remove()
+    pet.w = 1
+    pet.z = 1
+    sp?.reset?.()
     pet.ext = 0
     pet.arms = []
     pet.gulp = 0
@@ -438,6 +472,8 @@ interface WhitelistEntry {
   function clearEaten(): void {
     if (eaten) {
       for (const b of belly) {
+        b.el?.remove()
+        b.el = undefined
         try {
           eaten.delete(b.r)
         } catch {}
@@ -445,8 +481,14 @@ interface WhitelistEntry {
       try {
         eaten.clear()
       } catch {}
+    } else {
+      for (const b of belly) {
+        b.el?.remove()
+        b.el = undefined
+      }
     }
     belly.length = 0
+    for (const e of loose.splice(0)) e.remove()
     if (bitsRoot) bitsRoot.replaceChildren()
   }
 
@@ -460,6 +502,8 @@ interface WhitelistEntry {
   function spit(): void {
     const items = belly.splice(0)
     for (const b of items) {
+      b.el?.remove()
+      b.el = undefined
       try {
         if (!b.r.startContainer.isConnected) {
           eaten?.delete(b.r)
@@ -496,7 +540,10 @@ interface WhitelistEntry {
     const m = at()
     const s = size()
     const up = m[1] - s * 1.1 > room().t
-    await swimTo(m[0] + (m[0] > window.innerWidth / 2 ? -1 : 1) * s * (up ? 0.6 : 1.3), up ? m[1] - s * 1.1 : m[1] + s * 0.6)
+    const standPos: Point = sp.stand
+      ? sp.stand(m)
+      : [m[0] + (m[0] > window.innerWidth / 2 ? -1 : 1) * s * (up ? 0.6 : 1.3), up ? m[1] - s * 1.1 : m[1] + s * 0.6]
+    await swimTo(standPos[0], standPos[1])
     await sp.aimAt(at)
     if (!force && (!quiet(CALM_PRANK) || isReaderBusy()) || !b.isConnected || !seen(b.getBoundingClientRect())) {
       pet.face = null
@@ -636,6 +683,7 @@ interface WhitelistEntry {
     ease,
     clamp,
     swimTo,
+    swim,
     reach,
     back,
     turn,
@@ -645,13 +693,19 @@ interface WhitelistEntry {
     setHeld,
     eaten,
     belly,
+    loose,
     spit,
     quiet: (ms: number) => quiet(ms),
     isReaderBusy,
     seen,
     room,
+    calmSwimMs: CALM_SWIM,
     calmPrankMs: CALM_PRANK,
+    isOn: () => on,
+    isBusy: () => busy,
     ensureInkEl,
+    ensureBitsRoot,
+    buttonWhitelistSelectors: BUTTON_WHITELIST.map((e) => e.selector),
   }
   /* 隨機選一隻，存在 sessionStorage，同一個分頁換頁、重新整理都不變 */
   function readSavedKind(): PetKind | null {
@@ -746,6 +800,7 @@ interface WhitelistEntry {
     measure()
     pet.stretch = 0
     pet.h = 0
+    sp.onOut?.()
     on = true
     leaving = false
     pokes = []
@@ -801,7 +856,10 @@ interface WhitelistEntry {
     gen++
     const pending = anims
     anims = []
-    for (const a of pending) a.rej(STOP)
+    for (const a of pending) {
+      if (a.g) a.rej(STOP)
+      else a.res()
+    }
     drop()
     shrink = 1
     clearEaten()
@@ -888,7 +946,7 @@ interface WhitelistEntry {
   let pokes: number[] = []
   let shoo: [number, number] = SHOO_AUTO
   document.addEventListener("click", (e) => {
-    if (!on || leaving) return
+    if (!on || leaving || pet.z < 0.6) return
     const target = e.target as Element | null
     if (target?.closest?.("a, button, input, textarea, select, summary, [role='button'], .callout-title, .img-lightbox, .search-container")) {
       return

@@ -37,6 +37,10 @@
   pointer-events: none;
   white-space: pre;
   transform-origin: 50% 50%;
+
+  &.swap {
+    color: var(--dark) !important;
+  }
 }
 
 .poked {
