@@ -5,6 +5,11 @@ export interface BellyItem {
   from?: Point
   el?: HTMLSpanElement
   pop?: number
+  q?: Point
+  last?: number
+  off?: boolean
+  hum?: boolean
+  drift?: [number, number, number]
 }
 
 export interface PetState {
@@ -36,9 +41,15 @@ export interface RoomBounds {
   b: number
 }
 
+export interface AroundItem {
+  r: Range
+  d: number
+}
+
 export interface PetContext {
   pet: PetState
   size: () => number
+  getShrink: () => number
   xf: (x: number, y: number) => Point
   mouth: () => Point
   P: (pt: Point) => string
@@ -65,14 +76,20 @@ export interface PetContext {
   spit: () => void
   quiet: (ms: number) => boolean
   isReaderBusy: () => boolean
+  isEatAllowedNode: (node: Node) => boolean
   seen: (rect: DOMRect) => boolean
   room: () => RoomBounds
   calmSwimMs: number
   calmPrankMs: number
+  swapMax: number
+  dotMax: number
   isOn: () => boolean
   isBusy: () => boolean
+  isLeaving: () => boolean
   ensureInkEl: () => SVGGElement
   ensureBitsRoot: () => HTMLDivElement
+  ensureAuraEl: () => SVGCircleElement
+  ensureLampEl: () => SVGPathElement
   buttonWhitelistSelectors: string[]
 }
 
@@ -82,8 +99,11 @@ export interface PetSpecies {
   mouth: Point
   reachMs: number
   still?: boolean
+  dim?: number
+  sing?: number
   path: (t: number, st: number) => string
   belly?: () => string
+  lamp?: () => void
   swimTo: (x: number, y: number) => Promise<void>
   roam?: () => Promise<void>
   stand?: (m: Point) => Point

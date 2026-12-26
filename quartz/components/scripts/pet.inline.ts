@@ -42,6 +42,8 @@ interface WhitelistEntry {
   const CALM_PRANK = 20e3 // 幾秒內不吃字、不按任何按鈕（這之前可以游泳）
   const THEME_BACK: [number, number] = [4e3, 10e3] // 按了深淺色：4 秒後回去切回來，最晚 10 秒一定恢復
   const THEME_GAP = 30e3 // 恢復後，至少隔多久才能再按深淺色
+  const SWAP_MAX = 300 // 畫面上最多幾個「呱／唧／點亮的字」，超過就把最早的變回原字
+  const DOT_MAX = 60 // 最多幾隻小螢火蟲
   const CHARS = 4 // 身體高度＝幾個內文字
 
   const TOUCHED_KEY = "thrr-pet-touched-at"
@@ -110,38 +112,71 @@ interface WhitelistEntry {
   /* ---- 掛載在 <html> 底下，不受 Quartz SPA micromorph(document.body) 影響 ---- */
   let svgEl: SVGSVGElement | null = null
   let inkEl: SVGGElement | null = null
+  let auraEl: SVGCircleElement | null = null
   let haloEl: SVGPathElement | null = null
   let fillEl: SVGPathElement | null = null
+  let lampEl: SVGPathElement | null = null
   let bodyEl: SVGPathElement | null = null
   let bitsRoot: HTMLDivElement | null = null
 
   function ensurePetDOM(): void {
     if (!svgEl || !document.documentElement.contains(svgEl)) {
       document.getElementById("pet")?.remove()
-      svgEl = document.createElementNS("http://www.w3.org/2000/svg", "svg")
+      const NS = "http://www.w3.org/2000/svg"
+      svgEl = document.createElementNS(NS, "svg")
       svgEl.setAttribute("id", "pet")
       svgEl.setAttribute("aria-hidden", "true")
       svgEl.style.display = "none"
 
-      inkEl = document.createElementNS("http://www.w3.org/2000/svg", "g")
+      inkEl = document.createElementNS(NS, "g")
       inkEl.setAttribute("id", "pet-ink")
       inkEl.setAttribute("fill", "currentColor")
 
-      haloEl = document.createElementNS("http://www.w3.org/2000/svg", "path")
+      const defs = document.createElementNS(NS, "defs")
+      const grad = document.createElementNS(NS, "radialGradient")
+      grad.setAttribute("id", "pet-glow")
+      const stops: [string, string][] = [
+        ["0", "0.6"],
+        ["0.35", "0.27"],
+        ["1", "0"],
+      ]
+      for (const [offset, opacity] of stops) {
+        const stop = document.createElementNS(NS, "stop")
+        stop.setAttribute("offset", offset)
+        stop.setAttribute("stop-color", "var(--pet-glow)")
+        stop.setAttribute("stop-opacity", opacity)
+        grad.appendChild(stop)
+      }
+      defs.appendChild(grad)
+
+      auraEl = document.createElementNS(NS, "circle")
+      auraEl.setAttribute("id", "pet-aura")
+      auraEl.setAttribute("fill", "url(#pet-glow)")
+      auraEl.setAttribute("opacity", "0")
+
+      haloEl = document.createElementNS(NS, "path")
       haloEl.setAttribute("id", "pet-halo")
       haloEl.setAttribute("stroke", "var(--light)")
 
-      fillEl = document.createElementNS("http://www.w3.org/2000/svg", "path")
+      fillEl = document.createElementNS(NS, "path")
       fillEl.setAttribute("id", "pet-fill")
       fillEl.style.fill = "var(--light)"
 
-      bodyEl = document.createElementNS("http://www.w3.org/2000/svg", "path")
+      lampEl = document.createElementNS(NS, "path")
+      lampEl.setAttribute("id", "pet-lamp")
+      lampEl.style.fill = "var(--pet-glow)"
+      lampEl.setAttribute("opacity", "0")
+
+      bodyEl = document.createElementNS(NS, "path")
       bodyEl.setAttribute("id", "pet-body")
       bodyEl.setAttribute("stroke", "currentColor")
 
       svgEl.appendChild(inkEl)
+      svgEl.appendChild(defs)
+      svgEl.appendChild(auraEl)
       svgEl.appendChild(haloEl)
       svgEl.appendChild(fillEl)
+      svgEl.appendChild(lampEl)
       svgEl.appendChild(bodyEl)
       document.documentElement.appendChild(svgEl)
     }
@@ -162,6 +197,16 @@ interface WhitelistEntry {
   function ensureBitsRoot(): HTMLDivElement {
     ensurePetDOM()
     return bitsRoot!
+  }
+
+  function ensureAuraEl(): SVGCircleElement {
+    ensurePetDOM()
+    return auraEl!
+  }
+
+  function ensureLampEl(): SVGPathElement {
+    ensurePetDOM()
+    return lampEl!
   }
 
   /* ---- 尺寸與狀態 ---- */
@@ -232,15 +277,21 @@ interface WhitelistEntry {
   const L = (...pts: Point[]) => "M" + pts.map((pt) => P(xf(pt[0], pt[1]))).join("L")
 
   function draw(): void {
-    if (!bodyEl || !haloEl || !fillEl) return
+    if (!bodyEl || !haloEl || !fillEl || !auraEl || !lampEl) return
     const d = sp.path(pet.t, pet.stretch)
     const w = size() * 0.036 * shrink * Math.sqrt(pet.z)
     bodyEl.setAttribute("d", d)
     bodyEl.setAttribute("stroke-width", String(w))
     haloEl.setAttribute("d", d)
     haloEl.setAttribute("stroke-width", String(w + 5))
-    // 潛水時淡出
-    const op = String(clamp((pet.z - 0.25) / 0.5, 0, 1))
+    // 潛水時淡出；螢熄燈時乘上 dim
+    const op = String(clamp((pet.z - 0.25) / 0.5, 0, 1) * (sp.dim ?? 1))
+    if (sp.lamp) {
+      sp.lamp()
+    } else {
+      auraEl.setAttribute("opacity", "0")
+      lampEl.setAttribute("opacity", "0")
+    }
     bodyEl.setAttribute("opacity", op)
     haloEl.setAttribute("opacity", op)
     // 蓋住字時肚子變不透明
@@ -294,17 +345,7 @@ interface WhitelistEntry {
     }
 
     draw()
-    // 換上去的字（例如蛙的「呱」）跟著文章捲動
-    for (const b of belly) {
-      if (b.el) {
-        if (!b.r.startContainer.isConnected) {
-          b.el.remove()
-          b.el = undefined
-        } else {
-          put(b.el, mid(b.r), b.pop ?? 1)
-        }
-      }
-    }
+    follow()
 
     if (!busy && sp.idle && now > idleAt && !isReaderBusy()) {
       idleAt = now + rnd(8e3, 15e3)
@@ -469,7 +510,46 @@ interface WhitelistEntry {
     pet.dash = 1
   }
 
+  // 換上去的字（呱、唧、點亮的、輾扁的）跟著文章走：只有捲動或版面變了才重量位置，避免耗電
+  let followSig = ""
+  let followTick = 0
+  function follow(): void {
+    if (!belly.length) return
+    const article = document.querySelector("article")
+    if (!article) return
+    const m = article.getBoundingClientRect()
+    const nowSig = `${m.left},${m.top},${m.width},${m.height}`
+    const moved = nowSig !== followSig
+    followSig = nowSig
+    followTick++
+    for (let i = 0; i < belly.length; i++) {
+      const b = belly[i]
+      if (!b.el) continue
+      if (!b.r.startContainer.isConnected) {
+        b.el.remove()
+        b.el = undefined
+        continue
+      }
+      const pop = b.pop ?? 1
+      const hum = !!(b.hum && (sp.sing ?? 0) > 0 && (i * 7 + followTick) % 16 === 0)
+      if (moved || !b.q) b.q = mid(b.r)
+      if (b.drift) {
+        const [A, f, h] = b.drift
+        const t = pet.t * f + h
+        b.from = [b.q[0] + Math.sin(t) * A + Math.sin(t * 2.3) * A * 0.35, b.q[1] + Math.cos(t * 0.8) * A * 0.7 - A * 0.4]
+        if ((i + followTick) % 2 || pop < 1) put(b.el, b.from, pop)
+        continue
+      }
+      if (!moved && pop === b.last && !hum && !(b.off && !(sp.sing ?? 0))) continue
+      b.off = hum
+      b.last = pop
+      put(b.el, hum ? [b.q[0] + rnd(-1.4, 1.4), b.q[1] + rnd(-1.4, 1.4)] : b.q, pop)
+    }
+  }
+
   function clearEaten(): void {
+    followSig = ""
+    followTick = 0
     if (eaten) {
       for (const b of belly) {
         b.el?.remove()
@@ -671,6 +751,7 @@ interface WhitelistEntry {
   const ctx: PetContext = {
     pet,
     size,
+    getShrink: () => shrink,
     xf,
     mouth,
     P,
@@ -697,14 +778,20 @@ interface WhitelistEntry {
     spit,
     quiet: (ms: number) => quiet(ms),
     isReaderBusy,
+    isEatAllowedNode,
     seen,
     room,
     calmSwimMs: CALM_SWIM,
     calmPrankMs: CALM_PRANK,
+    swapMax: SWAP_MAX,
+    dotMax: DOT_MAX,
     isOn: () => on,
     isBusy: () => busy,
+    isLeaving: () => leaving,
     ensureInkEl,
     ensureBitsRoot,
+    ensureAuraEl,
+    ensureLampEl,
     buttonWhitelistSelectors: BUTTON_WHITELIST.map((e) => e.selector),
   }
   /* 隨機選一隻，存在 sessionStorage，同一個分頁換頁、重新整理都不變 */
@@ -864,6 +951,8 @@ interface WhitelistEntry {
     shrink = 1
     clearEaten()
     inkEl?.replaceChildren()
+    if (auraEl) auraEl.setAttribute("opacity", "0")
+    if (lampEl) lampEl.setAttribute("opacity", "0")
     if (svgEl) svgEl.style.display = "none"
     if (rafId) {
       cancelAnimationFrame(rafId)
