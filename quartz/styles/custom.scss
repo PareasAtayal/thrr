@@ -41,6 +41,8 @@
 
 // 主要資訊框共用的外觀
 .callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"]) {
+  position: relative;
+  z-index: 2;
   float: right;
   clear: right; // 兩個框連續出現時，上下疊放，不左右並排
   width: 22em;
@@ -56,6 +58,8 @@
 
 // 次要資訊框：與主要資訊框同寬；加上 |wide 時改為跟 libbox 一樣佔滿寬度、不浮動
 .callout[data-callout="sub-box"] {
+  position: relative;
+  z-index: 2;
   float: right;
   clear: right;
   width: 22em;
@@ -290,8 +294,13 @@
   }
 }
 
-// 手機版：取消浮動，放在原位、佔滿寬度
+// 手機版：取消浮動，放在原位、佔滿寬度（也不需要提升 z-index，避免蓋到探索抽屜）
 @media #{$mobile} {
+  .callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"], [data-callout="sub-box"], [data-callout="figbox"]) {
+    position: static;
+    z-index: auto;
+  }
+
   .callout:is([data-callout="ocbox"], [data-callout="taxobox"], [data-callout="infobox"], [data-callout="sub-box"]) {
     float: none;
     width: 100%;
@@ -360,7 +369,7 @@ body[data-slug="404"] {
   }
 }
 
-// 參見與引文框（refer）：全寬、淺藍底色塡滿、無圖示、沒寫標題時直接隱藏標題列
+// 參見與引文框（refer）：隨內文版面流動（遇到浮動資訊框時自動縮至剩餘寬度）、淺藍底色塡滿、無圖示、沒寫標題時直接隱藏標題列
 // - 預設（[!refer]）：與正文同大（1rem / 1.6rem）、左右留白加寬、普通 1px 淡灰邊框
 // - [!refer|refer]：小字體（0.875rem / 1.5），維持較緊湊的內距與無色差邊框
 .callout[data-callout="refer"] {
@@ -369,7 +378,8 @@ body[data-slug="404"] {
   --color: var(--refer-text);
 
   float: none;
-  width: 100%;
+  display: flow-root;
+  width: auto;
   margin: 0.75rem 0;
   padding: 0.9rem 1.75rem;
   border-radius: 0;
@@ -434,6 +444,8 @@ body[data-slug="404"] {
   --box-text: #000000;
   --color: var(--box-text);
 
+  position: relative;
+  z-index: 2;
   float: right;
   clear: right;
   width: 220px;
@@ -755,6 +767,10 @@ button.readermode {
 // 同時將捲動區從上方 3.5rem 開始，避免捲動時文字與左上角三條線（≡）圖示重疊
 @media #{$mobile} {
   // 手機頂欄：限制站名／副標題字級上限並防止直排換行，搜尋縮成放大鏡圖示，避免目錄元件誤入橫向頂欄
+  aside.left.sidebar {
+    z-index: 100;
+  }
+
   aside.left.sidebar > .page-title {
     font-size: clamp(18px, 5vw, 24px);
     line-height: 1.15;
@@ -800,6 +816,16 @@ button.readermode {
     z-index: 120;
     width: 2.25rem;
     height: 2.25rem;
+  }
+
+  .explorer.collapsed > .explorer-content {
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateX(-100vw);
+
+    & * {
+      pointer-events: none !important;
+    }
   }
 
   .explorer .explorer-content {
@@ -1631,4 +1657,14 @@ ruby.ruby-long {
     white-space: normal;
     overflow-wrap: anywhere;
   }
+}
+
+// ============================================================
+// 深色模式自動反轉 .invert.svg 圖片（含 lightbox 放大檢視與 ?v= / #hash 參數）
+// 用法：![[檔名.invert.svg]] 或 ![[檔名.invert.svg|400]]
+// ============================================================
+:root[saved-theme="dark"] img[src$=".invert.svg"],
+:root[saved-theme="dark"] img[src*=".invert.svg?"],
+:root[saved-theme="dark"] img[src*=".invert.svg#"] {
+  filter: invert(1) hue-rotate(180deg);
 }

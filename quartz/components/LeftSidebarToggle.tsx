@@ -171,7 +171,83 @@ const afterScript = `
   }
 
   var ICON_THEME = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>';
+  var RANDOM_QUEUE_KEY = "thrr-random-queue";
+  var RANDOM_LAST_KEY = "thrr-random-last";
   var randomSlugsPromise = null;
+
+  function shuffleArray(arr) {
+    var copy = arr.slice();
+    for (var i = copy.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var tmp = copy[i];
+      copy[i] = copy[j];
+      copy[j] = tmp;
+    }
+    return copy;
+  }
+
+  function pickNextRandomSlug(slugs, currentSlug) {
+    function pickPureRandom() {
+      var pool = slugs.length > 1
+        ? slugs.filter(function (s) { return s !== currentSlug; })
+        : slugs;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    try {
+      var validSet = {};
+      for (var i = 0; i < slugs.length; i++) validSet[slugs[i]] = true;
+
+      var rawQueue = sessionStorage.getItem(RANDOM_QUEUE_KEY);
+      var last = sessionStorage.getItem(RANDOM_LAST_KEY) || "";
+      var parsed = [];
+      if (rawQueue) {
+        var json = JSON.parse(rawQueue);
+        if (Array.isArray(json)) parsed = json;
+      }
+
+      // 每次抽取前，先移除佇列中已不存在於目前頁面清單的頁面
+      var queue = [];
+      for (var k = 0; k < parsed.length; k++) {
+        var item = parsed[k];
+        if (typeof item === "string" && validSet[item]) {
+          queue.push(item);
+        }
+      }
+
+      var target = "";
+      var refilled = false;
+      while (true) {
+        if (queue.length === 0) {
+          if (refilled) {
+            target = pickPureRandom();
+            break;
+          }
+          refilled = true;
+          queue = shuffleArray(slugs);
+          // 新一輪的第一頁不能和上一輪最後一頁相同
+          var avoid = last || currentSlug;
+          if (queue.length > 1 && queue[0] === avoid) {
+            var swapIdx = 1 + Math.floor(Math.random() * (queue.length - 1));
+            var tmp = queue[0];
+            queue[0] = queue[swapIdx];
+            queue[swapIdx] = tmp;
+          }
+        }
+        var candidate = queue.shift();
+        if (candidate && (candidate !== currentSlug || slugs.length === 1)) {
+          target = candidate;
+          break;
+        }
+      }
+
+      sessionStorage.setItem(RANDOM_QUEUE_KEY, JSON.stringify(queue));
+      sessionStorage.setItem(RANDOM_LAST_KEY, target);
+      return target;
+    } catch (_) {
+      return pickPureRandom();
+    }
+  }
 
   function getBasePath() {
     var bp = document.body.getAttribute("data-basepath") || "";
@@ -214,10 +290,7 @@ const afterScript = `
     loadRandomSlugs().then(function (slugs) {
       if (!slugs || slugs.length === 0) return;
       var currentSlug = document.body.getAttribute("data-slug") || "";
-      var pool = slugs.length > 1
-        ? slugs.filter(function (s) { return s !== currentSlug; })
-        : slugs;
-      var target = pool[Math.floor(Math.random() * pool.length)];
+      var target = pickNextRandomSlug(slugs, currentSlug);
       if (!target) return;
 
       // 若手機漢堡選單開著，先收合選單
