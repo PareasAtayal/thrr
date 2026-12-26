@@ -653,7 +653,8 @@ export function renderPage(
   const Body = BodyConstructor()
   const frame = resolveFrame(frameName)
 
-  const lang = componentData.fileData.frontmatter?.lang ?? cfg.locale?.split("-")[0] ?? "en"
+  const defaultLang = cfg.locale === "zh-TW" ? "zh-Hant-TW" : (cfg.locale?.split("-")[0] ?? "en")
+  const lang = componentData.fileData.frontmatter?.lang ?? defaultLang
   const direction = i18n(cfg.locale).direction ?? "ltr"
   // Under --serve the dev server serves the site below --baseDir (not baseUrl's path)
   const basePath = siteBasePath(componentData.ctx.argv, cfg.baseUrl)

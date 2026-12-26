@@ -13,6 +13,59 @@
   --headerFont: "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
   --bodyFont: "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
   --codeFont: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --titleFont: var(--headerFont);
+  --font-default: var(--bodyFont);
+  --font-text: var(--bodyFont);
+  --font-text-theme: var(--bodyFont);
+  --font-text-override: var(--bodyFont);
+  --font-interface: var(--bodyFont);
+  --font-interface-theme: var(--bodyFont);
+  --font-interface-override: var(--bodyFont);
+  --font-monospace: var(--codeFont);
+  --font-monospace-theme: var(--codeFont);
+  --font-monospace-override: var(--codeFont);
+  --h1-font: var(--headerFont);
+  --h2-font: var(--headerFont);
+  --h3-font: var(--headerFont);
+  --h4-font: var(--headerFont);
+  --h5-font: var(--headerFont);
+  --h6-font: var(--headerFont);
+}
+
+html body {
+  --font-default: var(--bodyFont);
+  --font-text: var(--bodyFont);
+  --font-text-theme: var(--bodyFont);
+  --font-text-override: var(--bodyFont);
+  --font-interface: var(--bodyFont);
+  --font-interface-theme: var(--bodyFont);
+  --font-interface-override: var(--bodyFont);
+  --font-monospace: var(--codeFont);
+  --font-monospace-theme: var(--codeFont);
+  --font-monospace-override: var(--codeFont);
+  --h1-font: var(--headerFont);
+  --h2-font: var(--headerFont);
+  --h3-font: var(--headerFont);
+  --h4-font: var(--headerFont);
+  --h5-font: var(--headerFont);
+  --h6-font: var(--headerFont);
+  font-family: var(--bodyFont);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--headerFont);
+}
+
+code,
+pre,
+kbd,
+samp {
+  font-family: var(--codeFont);
 }
 
 // ============================================================
