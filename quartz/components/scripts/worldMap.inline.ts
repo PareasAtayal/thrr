@@ -336,6 +336,16 @@ interface EraData {
     return false
   }
 
+  // 龜蛇王國傾滅記：不連目錄頁；各回要在 Obsidian 寫了 title 才連。
+  // 沒寫 title 時，Quartz 會拿檔名當標題，所以「標題＝檔名」就是還沒寫。
+  function isUnlistedChapter(slug: string, title?: string): boolean {
+    if (!slug.startsWith("story/xuanwu/")) return false
+    const file = slug.split("/").pop() || ""
+    if (file === "00_龜蛇王國傾滅記回目") return true
+    const plain = (s: string) => s.replace(/[\s_-]/g, "")
+    return !title || plain(title) === plain(file)
+  }
+
   function encodeSlugPath(slug: string): string {
     return slug
       .split("/")
@@ -1141,6 +1151,7 @@ interface EraData {
           const matches: [string, string, boolean][] = []
           for (const [slug, entry] of Object.entries(index)) {
             if (isExcludedSlug(slug, currentSlug)) continue
+            if (isUnlistedChapter(slug, entry?.title)) continue
             const title = (entry?.title || slug.split("/").pop() || slug).replace(/_/g, " ")
             const content = entry?.content || ""
             const inTitle = title.includes(needle)
