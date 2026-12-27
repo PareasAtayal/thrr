@@ -1,0 +1,822 @@
+// 魅河百科：互動世界地圖樣式（所有規則皆限縮於 .world-map 底下，不影響其他頁面）
+// 深淺色 UI 變數對應網站現有顏色變數，地圖本體與地名在深色模式下維持原色。
+
+.world-map {
+  --wm-bg: var(--light);
+  --wm-ink: var(--dark);
+  --wm-dim: var(--gray);
+  --wm-line: var(--lightgray);
+  --wm-link: var(--secondary);
+  --wm-chip: var(--highlight);
+
+  color-scheme: light;
+  color: var(--wm-ink);
+  font-size: 16px;
+  line-height: 1.7;
+  margin: 12px 0 24px;
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+    min-width: 0;
+  }
+
+  // 防護：避免網站的 button / select / a / canvas / img 樣式蓋到地圖控制項
+  button {
+    font: inherit;
+    color: inherit;
+    cursor: pointer;
+    box-shadow: none;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  :focus-visible {
+    outline: 3px solid #e07b1f;
+    outline-offset: 2px;
+  }
+
+  p {
+    margin: 8px 0;
+    max-width: 44em;
+  }
+
+  a {
+    color: var(--wm-link);
+  }
+
+  canvas,
+  img {
+    max-width: none;
+    margin: 0;
+    border-radius: 0;
+    box-shadow: none;
+    cursor: inherit;
+  }
+
+  .wm-heading {
+    font-size: 20px;
+    line-height: 1.3;
+    margin: 32px 0 10px;
+    padding: 0;
+    border: 0;
+  }
+
+  .wm-index-intro {
+    margin: 8px 0;
+  }
+
+  // 年代與主題列
+  .theme {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    align-items: center;
+    margin: 0 0 10px;
+  }
+
+  .wm-era-wrap,
+  .wm-theme-wrap {
+    display: inline-flex;
+    gap: 10px;
+    align-items: center;
+    flex: 0 1 auto;
+    max-width: 100%;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .theme select {
+    flex: 0 1 320px;
+    max-width: 100%;
+    font: inherit;
+    color: var(--wm-ink);
+    height: 44px;
+    border: 1px solid var(--wm-line);
+    border-radius: 4px;
+    background: var(--wm-bg);
+    padding: 0 12px;
+    font-size: 16px;
+    box-shadow: none;
+    margin: 0;
+  }
+
+  // 搜尋框
+  .wm-q {
+    font: inherit;
+    color: var(--wm-ink);
+    width: 100%;
+    max-width: 420px;
+    height: 44px;
+    border: 1px solid var(--wm-line);
+    border-radius: 4px;
+    background: var(--wm-bg);
+    padding: 0 12px;
+    font-size: 16px;
+    box-shadow: none;
+    margin: 0;
+  }
+
+  // 地圖容器（全螢幕時會暫時移進 <body> 下的 .world-map.world-map-portal）
+  .mapbox {
+    position: relative;
+    height: min(68vh, 620px);
+    min-height: 380px;
+    border: 1px solid var(--wm-line);
+    background: #6f949c;
+    overflow: hidden;
+    color: #1c1c1c;
+    isolation: isolate;
+    color-scheme: light;
+  }
+
+  .mapbox.full {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100dvh;
+    min-height: 0;
+    z-index: 10001;
+    border: 0;
+    margin: 0;
+  }
+
+  // z-index: 0 不可拿掉，否則平面圖的縮放按鈕會蓋住星球
+  .wm-map {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background: #6f949c;
+    font: inherit;
+  }
+
+  // Leaflet 縮放控制項
+  .leaflet-container {
+    font: inherit;
+    background: #6f949c;
+
+    a.leaflet-control-zoom-in,
+    a.leaflet-control-zoom-out {
+      width: 44px;
+      height: 44px;
+      line-height: 44px;
+      font-size: 22px;
+      color: #222;
+      background: #fff;
+      text-decoration: none;
+      border-radius: 0;
+      padding: 0;
+      margin: 0;
+      font-weight: 400;
+    }
+
+    a.leaflet-control-zoom-in {
+      border-top-left-radius: 2px;
+      border-top-right-radius: 2px;
+    }
+
+    a.leaflet-control-zoom-out {
+      border-bottom-left-radius: 2px;
+      border-bottom-right-radius: 2px;
+    }
+
+    a.leaflet-disabled {
+      color: #aaa;
+      background: #f4f4f4;
+    }
+  }
+
+  .leaflet-tile-pane img,
+  .leaflet-tile-pane canvas {
+    cursor: grab;
+  }
+
+  .btns {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    z-index: 1000;
+    display: grid;
+    gap: 8px;
+  }
+
+  .btns button {
+    height: 44px;
+    padding: 0 14px;
+    border: 2px solid rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+    background: #fff;
+    background-clip: padding-box;
+    color: #222;
+    font-size: 15px;
+    line-height: 1;
+    margin: 0;
+  }
+
+  .leaflet-overlaymap-pane {
+    opacity: 0;
+    transition: opacity 0.35s;
+  }
+
+  .show-detail .leaflet-overlaymap-pane {
+    opacity: 1;
+  }
+
+  .frame {
+    border: 2px dashed #fff;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35);
+
+    span {
+      position: absolute;
+      left: 50%;
+      top: 100%;
+      transform: translate(-50%, 6px);
+      white-space: nowrap;
+      background: #fff;
+      color: #222;
+      font-size: 13px;
+      line-height: 1.4;
+      padding: 3px 8px;
+      border-radius: 3px;
+    }
+  }
+
+  .show-detail .frame,
+  .no-frame .frame {
+    display: none;
+  }
+
+  // 地名
+  .pl {
+    display: block;
+    color: #111;
+    font-size: 15px;
+    line-height: 20px;
+    white-space: nowrap;
+
+    i {
+      position: absolute;
+      left: -5px;
+      top: -5px;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1.5px solid #111;
+      font-style: normal;
+    }
+
+    &.place i {
+      background: #111;
+      border-color: #fff;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -17px;
+    }
+
+    b {
+      position: absolute;
+      font-weight: 500;
+      text-shadow: 0 0 2px #fff, 0 0 3px #fff, 0 0 3px #fff, 0 0 5px #fff;
+    }
+
+    &.r b {
+      left: 9px;
+      top: -10px;
+    }
+
+    &.l b {
+      right: 9px;
+      top: -10px;
+    }
+
+    &.t b {
+      bottom: 7px;
+      left: 0;
+      transform: translateX(-50%);
+    }
+
+    &.b b {
+      top: 7px;
+      left: 0;
+      transform: translateX(-50%);
+    }
+
+    &.c b {
+      left: 0;
+      top: -10px;
+      transform: translateX(-50%);
+    }
+
+    &.hide b {
+      display: none;
+    }
+
+    &.river b,
+    &.river1 b {
+      color: #00507f;
+      font-size: 14px;
+      letter-spacing: 0.12em;
+    }
+
+    &.lake b,
+    &.sea b,
+    &.ocean b {
+      color: #fff;
+      text-shadow: 0 0 3px #0a4263, 0 0 4px #0a4263;
+    }
+
+    &.continent b {
+      font-size: 16px;
+      letter-spacing: 0.12em;
+    }
+
+    &.land2 b,
+    &.small b {
+      color: #7a2503;
+    }
+
+    &.land1 b {
+      color: #7a2503;
+      font-size: 17px;
+      letter-spacing: 0.2em;
+    }
+
+    &.land2 b {
+      font-size: 16px;
+      letter-spacing: 0.08em;
+    }
+
+    &.cave b {
+      color: #171c61;
+      font-size: 14px;
+    }
+
+    &.isle b,
+    &.sunk b {
+      font-size: 14px;
+      letter-spacing: 0.08em;
+    }
+
+    &.ocean b {
+      font-size: 17px;
+      font-style: italic;
+      letter-spacing: 0.28em;
+    }
+
+    &.sea b {
+      font-size: 14px;
+      font-style: italic;
+      letter-spacing: 0.12em;
+    }
+
+    &.polity b {
+      font-size: 14px;
+      letter-spacing: 0.06em;
+      font-weight: 600;
+    }
+
+    &.on b {
+      background: #fff;
+      text-shadow: none;
+      color: #111;
+      box-shadow: 0 0 0 3px #fff;
+      border-radius: 2px;
+      display: block;
+    }
+  }
+
+  .mid .pl.continent b {
+    font-size: 14px;
+    letter-spacing: 0.08em;
+  }
+
+  .pl.off,
+  .no-place .pl.cap,
+  .no-place .pl.place,
+  .no-place .pl.continent,
+  .no-place .pl.isle,
+  .no-place .pl.land1,
+  .no-place .pl.land2,
+  .no-place .pl.small,
+  .no-place .pl.cave,
+  .no-place .pl.sunk,
+  .no-place .pl.polity,
+  .no-water .pl.river,
+  .no-water .pl.river1,
+  .no-water .pl.lake,
+  .no-water .pl.ocean,
+  .no-water .pl.sea {
+    display: none;
+  }
+
+  // 經緯線標示
+  .grat {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 500;
+    font-size: 12px;
+    line-height: 16px;
+    color: #fff;
+    text-shadow: 0 0 3px #123, 0 0 3px #123;
+
+    span {
+      position: absolute;
+      white-space: nowrap;
+    }
+  }
+
+  .xy {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    z-index: 900;
+    background: rgba(255, 255, 255, 0.88);
+    color: #1c1c1c;
+    font-size: 13px;
+    line-height: 1.4;
+    padding: 3px 8px;
+    border-radius: 3px;
+    pointer-events: none;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  .hint {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1100;
+    background: rgba(20, 30, 35, 0.82);
+    color: #fff;
+    font-size: 15px;
+    line-height: 1.4;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    text-align: center;
+    padding: 10px 16px;
+
+    &.on {
+      opacity: 1;
+    }
+  }
+
+  // 資訊卡
+  .card {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    z-index: 1050;
+    max-width: 380px;
+    max-height: 62%;
+    overflow: auto;
+    background: #fff;
+    color: #222;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    padding: 12px 52px 12px 14px;
+    font-size: 15px;
+    line-height: 1.55;
+
+    &[hidden] {
+      display: none;
+    }
+
+    strong {
+      font-size: 19px;
+      font-weight: 500;
+      color: #111;
+    }
+
+    small {
+      color: #5a5a5a;
+      font-size: 13px;
+      display: block;
+    }
+
+    ul {
+      list-style: none;
+      margin: 6px 0 0;
+      padding: 0;
+    }
+
+    li {
+      margin: 0;
+      padding: 0;
+    }
+
+    a {
+      color: #284b63;
+      display: block;
+      padding: 5px 0;
+      background: transparent;
+      font-weight: 400;
+    }
+
+    button {
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 44px;
+      height: 44px;
+      border: 0;
+      background: none;
+      color: #222;
+      font-size: 20px;
+      padding: 0;
+      margin: 0;
+      border-radius: 4px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .card {
+      max-height: 52%;
+    }
+  }
+
+  // 篩選按鈕、搜尋結果、主要地名按鈕
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0;
+
+    button {
+      min-height: 44px;
+      padding: 0 14px;
+      border: 1px solid var(--wm-line);
+      border-radius: 4px;
+      background: none;
+      color: var(--wm-ink);
+      font-size: 15px;
+      margin: 0;
+    }
+
+    button[aria-pressed="true"] {
+      background: var(--wm-chip);
+      border-color: var(--wm-dim);
+    }
+
+    button[aria-pressed="false"] {
+      color: var(--wm-dim);
+      text-decoration: line-through;
+    }
+  }
+
+  .wm-hits {
+    min-height: 0;
+
+    small {
+      color: var(--wm-dim);
+      margin-left: 8px;
+    }
+  }
+
+  .wm-note {
+    margin: 10px 0;
+    font-size: 15px;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  // 圖例
+  .key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    font-size: 14px;
+    align-items: center;
+
+    div {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    s {
+      width: 22px;
+      height: 14px;
+      display: block;
+      border: 1px solid rgba(0, 0, 0, 0.25);
+      text-decoration: none;
+    }
+
+    i {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #fff;
+      border: 1.5px solid #111;
+      box-shadow: 0 0 0 1px #aaa;
+      font-style: normal;
+      display: block;
+
+      &.k {
+        background: #111;
+      }
+    }
+  }
+
+  // 星球
+  .globe {
+    position: absolute;
+    inset: 0;
+    z-index: 950;
+    background: #13222a;
+    touch-action: pan-y;
+    cursor: grab;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+
+    &[hidden] {
+      display: none;
+    }
+
+    &.drag {
+      cursor: grabbing;
+    }
+
+    canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .pl {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 0;
+      height: 0;
+      cursor: pointer;
+
+      &.continent b {
+        font-size: 15px;
+        letter-spacing: 0.06em;
+      }
+
+      &.isle b {
+        font-size: 13px;
+      }
+
+      &.ocean b {
+        font-size: 15px;
+        letter-spacing: 0.2em;
+      }
+
+      &.sea b {
+        font-size: 13px;
+      }
+
+      &.land1 b {
+        font-size: 15px;
+        letter-spacing: 0.08em;
+      }
+    }
+  }
+
+  .full .globe {
+    touch-action: none;
+  }
+
+  .gz {
+    position: absolute;
+    left: 10px;
+    top: 10px;
+    display: grid;
+    border: 2px solid rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+    background-clip: padding-box;
+    overflow: hidden;
+
+    button {
+      width: 44px;
+      height: 44px;
+      border: 0;
+      background: #fff;
+      color: #222;
+      font-size: 22px;
+      line-height: 1;
+      padding: 0;
+      margin: 0;
+      border-radius: 0;
+
+      & + button {
+        border-top: 1px solid #ccc;
+      }
+
+      &:disabled {
+        color: #aaa;
+      }
+    }
+  }
+
+  .toflat {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    transform: translateX(-50%);
+    height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    color: #222;
+    font-size: 15px;
+    white-space: nowrap;
+    margin: 0;
+
+    &[hidden] {
+      display: none;
+    }
+  }
+
+  // 地形區與局勢圖：底圖變灰，只留色塊有顏色
+  .gray-base .leaflet-tile-pane,
+  .gray s.h {
+    filter: grayscale(1) brightness(1.12) contrast(0.72);
+  }
+
+  .small-place {
+    .pl.cap b,
+    .pl.place b {
+      font-size: 12px;
+      font-weight: 400;
+    }
+
+    .pl i {
+      width: 7px;
+      height: 7px;
+      left: -3.5px;
+      top: -3.5px;
+      border-width: 1px;
+    }
+  }
+}
+
+:root[saved-theme="dark"] .world-map {
+  color-scheme: dark;
+
+  .theme select,
+  .wm-q {
+    color-scheme: dark;
+  }
+
+  .theme select option {
+    background: var(--wm-bg);
+    color: var(--wm-ink);
+  }
+
+  .chips button {
+    border-color: var(--wm-line);
+    color: var(--wm-ink);
+  }
+
+  .chips button[aria-pressed="true"] {
+    background: var(--wm-chip);
+    border-color: var(--wm-dim);
+  }
+
+  .chips button[aria-pressed="false"] {
+    color: var(--wm-dim);
+  }
+}
+
+.world-map-portal {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.wm-placeholder {
+  width: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-map,
+  .world-map *,
+  .world-map *::before,
+  .world-map *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

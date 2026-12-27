@@ -87,6 +87,7 @@ const walineScript = `
     if (el.closest(".toc")) return true;
     if (el.closest("section.footnotes, [data-footnotes], .footnotes")) return true;
     if (el.closest("#waline, .waline-comments")) return true;
+    if (el.closest(".world-map")) return true;
     return false;
   }
 

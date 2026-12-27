@@ -63,7 +63,7 @@ interface WhitelistEntry {
 
   /* 吃字排除的選擇器 */
   const EAT_EXCLUDE =
-    "a, .callout, .sz, code, pre, .footnote-ref, .footnotes, .sidenotes-layer, .sidenotes-sheet, [data-sidenotes-layer], .toc, #comments, .waline-comments, #waline, .popover, .popover-inner, [hidden]"
+    "a, .callout, .sz, code, pre, .footnote-ref, .footnotes, .sidenotes-layer, .sidenotes-sheet, [data-sidenotes-layer], .toc, #comments, .waline-comments, #waline, .popover, .popover-inner, .world-map, [hidden]"
 
   /* ---- 工具函式 ---- */
   const rnd = (a: number, b: number) => a + Math.random() * (b - a)

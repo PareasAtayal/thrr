@@ -287,6 +287,7 @@ const sidenotesScript = `
     layer.innerHTML = "";
     for (var i = 0; i < refs.length; i++) {
       var ref = refs[i];
+      if (ref.closest && ref.closest(".world-map")) continue;
       // 停用 Quartz 內建的 popover 預覽，避免與旁註／註腳面板重複
       ref.setAttribute("data-no-popover", "true");
       var href = ref.getAttribute("href") || "";

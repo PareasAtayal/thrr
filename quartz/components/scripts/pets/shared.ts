@@ -1,7 +1,7 @@
 import type { AroundItem, BellyItem, PetContext } from "./types"
 
 export const PERCH_EXCLUDE =
-  "#comments, .waline-comments, #waline, .sidenotes-layer, .sidenotes-sheet, [data-sidenotes-layer], .toc, .popover, .popover-inner, .page-header, .content-meta, .breadcrumb-container, [hidden]"
+  "#comments, .waline-comments, #waline, .sidenotes-layer, .sidenotes-sheet, [data-sidenotes-layer], .toc, .popover, .popover-inner, .page-header, .content-meta, .breadcrumb-container, .world-map, [hidden]"
 
 export interface Perch {
   el: Element
