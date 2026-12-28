@@ -551,9 +551,10 @@ body[data-slug="404"] {
       left: 0;
       display: block;
       width: 6em;
-      height: 6em;
-      aspect-ratio: 1 / 1;
-      object-fit: cover;
+      height: auto;
+      max-height: 100%;
+      object-fit: contain;
+      object-position: top left;
       margin: 0;
       border-radius: 0;
     }
