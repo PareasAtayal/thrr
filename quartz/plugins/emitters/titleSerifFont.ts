@@ -61,7 +61,7 @@ export function collectTitleChars(
   const chars = sorted.join("")
   const hash = crypto
     .createHash("sha256")
-    .update(`NotoSerifCJKtc:${FONT_WEIGHT}:${chars}`)
+    .update(`NotoSerifCJKtc:${FONT_WEIGHT}:nlc:${chars}`)
     .digest("hex")
     .slice(0, 8)
   return { chars, hash, count: sorted.length }
@@ -90,6 +90,7 @@ async function generateSubsetWoff2(chars: string): Promise<Buffer> {
   const srcBuffer = await fs.promises.readFile(TITLE_FONT_SRC_PATH)
   const subset = await subsetFont(srcBuffer, chars, {
     targetFormat: "woff2",
+    noLayoutClosure: true,
   })
   return Buffer.from(subset)
 }
