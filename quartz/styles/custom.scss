@@ -489,8 +489,7 @@ body[data-slug="404"] {
 }
 
 // 警告框（homo）：紅粗框黑底、金標題紅內文，日夜模式同色不反轉
-// - 電腦版：左側垂直劃一格放 6em × 6em 方形圖片（貼左上邊框），標題與內文皆從圖右側開始排；整體以 flow-root (BFC) 隨文章流動
-// - 手機版：圖片維持貼左上邊框、標題從圖右側開始，內文超過圖片高度後往左圍繞到圖下方
+// 桌機與手機皆相同：左側垂直劃一格放 6em × 6em 方形圖片（貼左上邊框），標題與內文皆從圖右側開始排；整體以 flow-root (BFC) 隨文章流動
 .callout[data-callout="homo"] {
   --homo-bg: #0f0f0f;
   --homo-border: #d62828;
@@ -592,24 +591,6 @@ body[data-slug="404"] {
     & a {
       color: var(--homo-link);
       text-decoration: underline;
-    }
-  }
-
-  // 手機版：圖片貼左上角、標題從圖右側開始，內文在圖下方改為整寬圍繞排列
-  @media #{$mobile} {
-    padding: 0.5rem 1rem;
-
-    &:has(> .callout-content > :first-child img) {
-      & > .callout-title {
-        padding-left: calc(6em - 0.15rem);
-      }
-
-      & > .callout-content::before {
-        content: "";
-        float: left;
-        width: calc(6em - 0.15rem);
-        height: 3.91rem;
-      }
     }
   }
 }
