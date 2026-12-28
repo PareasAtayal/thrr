@@ -488,6 +488,132 @@ body[data-slug="404"] {
   --refer-text: #ffffff;
 }
 
+// 警告框（homo）：紅粗框黑底、金標題紅內文，日夜模式同色不反轉
+// - 電腦版：左側垂直劃一格放 6em × 6em 方形圖片（貼左上邊框），標題與內文皆從圖右側開始排；整體以 flow-root (BFC) 隨文章流動
+// - 手機版：圖片維持貼左上邊框、標題從圖右側開始，內文超過圖片高度後往左圍繞到圖下方
+.callout[data-callout="homo"] {
+  --homo-bg: #0f0f0f;
+  --homo-border: #d62828;
+  --homo-title: #f0c44d;
+  --homo-text: #e84545;
+  --homo-link: #ff8585;
+  --color: var(--homo-text);
+
+  position: relative;
+  float: none;
+  display: flow-root;
+  width: auto;
+  min-height: 6em;
+  margin: 0.9rem 0;
+  padding: 0.5rem 1rem 0.5rem calc(6em + 1rem);
+  border-radius: 0;
+  border: 3px solid var(--homo-border);
+  background-color: var(--homo-bg);
+  color: var(--homo-text);
+  font-size: 1rem;
+  line-height: 1.38;
+  overflow: hidden;
+
+  // 若框內沒有圖片，恢復正常左右留白
+  &:not(:has(> .callout-content > :first-child img)) {
+    min-height: 0;
+    padding-left: 1rem;
+  }
+
+  & > .callout-title {
+    padding: 0;
+    margin: 0 0 0.15rem;
+    gap: 0;
+    justify-content: flex-start;
+    color: var(--homo-title);
+    font-size: 1.15rem;
+    font-weight: $boldWeight;
+    line-height: 1.25;
+
+    & > .callout-icon,
+    & > .callout-fold {
+      display: none;
+    }
+
+    & > .callout-title-inner,
+    & > .callout-title-inner > p {
+      color: var(--homo-title);
+      font-weight: $boldWeight;
+      margin: 0;
+    }
+  }
+
+  & > .callout-content {
+    color: var(--homo-text);
+
+    & > :first-child img {
+      position: absolute;
+      top: 0;
+      left: 0;
+      display: block;
+      width: 6em;
+      height: 6em;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      margin: 0;
+      border-radius: 0;
+    }
+
+    // 圖片與內文在同一段時，藏掉緊接在圖後的換行，避免第一行多空一格
+    & > :first-child > img + br,
+    & > :first-child > .image-embed + br {
+      display: none;
+    }
+
+    // 圖片單獨一段時不佔高度，避免多出空行
+    & > :first-child:has(> img:only-child),
+    & > :first-child:has(> .image-embed:only-child) {
+      margin: 0;
+      line-height: 0;
+    }
+
+    & p {
+      margin: 0;
+      font-size: 1rem;
+      line-height: 1.38;
+      color: var(--homo-text);
+    }
+
+    & p + p {
+      margin-top: 0.25rem;
+    }
+
+    & li,
+    & strong,
+    & b {
+      color: var(--homo-text);
+    }
+
+    & a {
+      color: var(--homo-link);
+      text-decoration: underline;
+    }
+  }
+
+  // 手機版：圖片貼左上角、標題從圖右側開始，內文在圖下方改為整寬圍繞排列
+  @media #{$mobile} {
+    padding: 0.5rem 1rem;
+
+    &:has(> .callout-content > :first-child img) {
+      & > .callout-title {
+        padding-left: calc(6em - 0.15rem);
+      }
+
+      & > .callout-content::before {
+        content: "";
+        float: left;
+        width: calc(6em - 0.15rem);
+        height: 3.91rem;
+      }
+    }
+  }
+}
+
 // 單獨圖片＋圖說框（figbox）
 // - [!figbox|200]（預設）：靠右浮動、側邊小圖，文字繞排
 // - [!figbox|260]：靠右浮動、稍寬側邊小圖，文字繞排

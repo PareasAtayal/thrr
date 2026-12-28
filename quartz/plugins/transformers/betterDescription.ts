@@ -5,7 +5,7 @@
 // 3. 否則從 HTML (hast) 找出第一段真正正文（跳過非 zaju 的 callout、標題、目錄、圖說、表格、導覽連結、標語 <sup>）
 // 4. 移除註腳上標、合併空白、約 120 字於標點處截斷並加「……」
 
-import type { Root, Element, ElementContent } from "hast"
+import type { Root, RootContent, Element, ElementContent } from "hast"
 import type { QuartzTransformerPlugin } from "../types"
 
 const MAX_LEN = 120
@@ -32,7 +32,7 @@ function isSupFootnoteOrCite(el: Element): boolean {
   return false
 }
 
-function extractPlainText(node: ElementContent | Root): string {
+function extractPlainText(node: ElementContent | RootContent | Root): string {
   if (node.type === "text") return node.value
   if (node.type !== "element" && node.type !== "root") return ""
   if (node.type === "element") {
