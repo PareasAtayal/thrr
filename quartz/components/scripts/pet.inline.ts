@@ -33,7 +33,7 @@ interface WhitelistEntry {
   window.__thrrPetInit = true
 
   /* ---- 可調的設定 ---- */
-  const IDLE = 60e3 // 閒置多久自動出現（60 秒為測試用，之後會拉長）
+  const IDLE = 180e3 // 閒置多久自動出現（三分鐘）
   const QUIET_AFTER_TOUCH = 24 * 60 * 60 * 1000 // 操作桌寵後多久內不自動出現（24 小時）
   const MIN = 800 // 視窗寬度 <= 此值時不啟用桌寵
   const SHOO_AUTO: [number, number] = [2, 60e3] // 自己跑出來的：60 秒內點兩下就回家
@@ -430,14 +430,19 @@ interface WhitelistEntry {
     const out: [Node, number][] = []
     const paras = document.querySelectorAll("article p:not([hidden])")
     const hanRe = /\p{Script=Han}{3,}/gu
+    // 文庫整回是一個超長段落，所以只要有一部分在畫面上就算，再逐段文字篩選
+    const inView = (r: DOMRect) => r.bottom > 0 && r.top < innerHeight
+    const probe = document.createRange()
     for (let pi = 0; pi < paras.length; pi++) {
       const p = paras[pi]
       if (!isEatAllowedNode(p)) continue
-      if (!seen(p.getBoundingClientRect())) continue
+      if (!inView(p.getBoundingClientRect())) continue
       const w = document.createTreeWalker(p, NodeFilter.SHOW_TEXT)
       let n: Node | null
       while ((n = w.nextNode())) {
         if (!isEatAllowedNode(n)) continue
+        probe.selectNodeContents(n)
+        if (!inView(probe.getBoundingClientRect())) continue
         hanRe.lastIndex = 0
         let m: RegExpExecArray | null
         while ((m = hanRe.exec((n as Text).data)) !== null) {
