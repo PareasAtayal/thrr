@@ -10,7 +10,7 @@
 // put your custom CSS here!
 
 // 內文、標題與程式碼改用系統字型，不再從 Google Fonts 下載 Noto Sans TC / IBM Plex Mono
-// （自製字體 SyweziOracle2603 (.sz) 與主標題明體 Noto Serif TC 子集維持不變）
+// （自製字體 SyweziOracle2604 (.sz) 與主標題明體 Noto Serif TC 子集維持不變）
 :root {
   --headerFont: "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
   --bodyFont: "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
@@ -1771,17 +1771,17 @@ a[data-footnote-preview] {
 }
 
 // ============================================================
-// 翔豸語字體（SyweziOracle2603）
+// 翔豸語字體（SyweziOracle2604）
 // 用法：<span class="sz">淵蝀丹熙</span>
 // ============================================================
 @font-face {
-  font-family: "SyweziOracle2603";
-  src: url("./static/fonts/SyweziOracle2603.woff2") format("woff2");
+  font-family: "SyweziOracle2604";
+  src: url("./static/fonts/SyweziOracle2604.woff2") format("woff2");
   font-display: swap;
 }
 
 .sz {
-  font-family: "SyweziOracle2603", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+  font-family: "SyweziOracle2604", "PingFang TC", "Noto Sans CJK TC", "Noto Sans TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
 }
 
 // ============================================================
